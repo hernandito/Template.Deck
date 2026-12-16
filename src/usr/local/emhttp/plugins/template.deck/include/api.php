@@ -174,6 +174,9 @@ case 'compare':
 case 'backup':
   out(backup_summary());
 
+case 'overview':
+  out(overview());
+
 case 'icon':
   $tpl = (string)($_GET['tpl'] ?? '');
   $png = td_tpl_ok($tpl) ? td_db()->querySingle('SELECT png FROM icons WHERE tpl = ' . td_q($tpl) . ' OR lower(tpl) = lower(' . td_q($tpl) . ') LIMIT 1') : null;
@@ -185,6 +188,50 @@ case 'icon':
   exit;
 }
 out(['error' => 'Unknown request'], 400);
+
+// --- the containers right now: state, and anything wrong in plain words ------------------------------
+function overview() {
+  $info = td_inspect();
+  if ($info === null) return ['error' => 'Docker isn\'t running.'];
+  $auto = td_autostart();
+  $health = td_meta('health', []);
+  $files = [];
+  foreach (glob(TD_TEMPLATES . '/my-*.xml') ?: [] as $f) if ($t = td_tpl_of($f)) $files[strtolower($t)] = $f;
+  $hist = [];
+  foreach (td_rows('SELECT DISTINCT tpl FROM versions') as $r) $hist[strtolower($r['tpl'])] = $r['tpl'];
+  $icons = [];
+  foreach (td_rows('SELECT tpl FROM icons') as $r) $icons[strtolower($r['tpl'])] = true;
+  $now = time(); $list = [];
+  foreach ($info as $name => $c) {
+    $k = strtolower($name);
+    $why = []; $level = 'ok';
+    if ($c['running']) {
+      if ($c['health'] === 'unhealthy') { $why[] = "Its own health check has failed " . ($c['streak'] > 1 ? "$c[streak] times in a row" : 'its last test') . '.'; $level = 'sick'; }
+      $r = $health[$name]['r'] ?? [];
+      $delta = $r ? end($r)[1] - $r[0][1] : 0;
+      if ($delta >= 3) { $why[] = "It restarted $delta times in the last hour."; $level = 'sick'; }
+      if (($health[$name]['w'] ?? 0) >= 2) {
+        preg_match('#:(\d+)#', str_replace('[IP]', 'x', $c['webui']), $p);
+        $why[] = 'Its WebUI' . ($p ? " (port $p[1])" : '') . ' isn\'t answering.'; $level = 'sick';
+      }
+    } elseif ($c['restarting'] || $c['status'] === 'restarting') { $why[] = 'It keeps restarting: it starts, then stops again.'; $level = 'sick'; }
+    else {
+      if (isset($auto[$name])) { $why[] = 'It\'s stopped, but set to start automatically.'; $level = 'amber'; }
+      if ($c['exit'] !== 0 && $c['exit'] !== 137 && $c['exit'] !== 143 && $c['finished']) $why[] = "It stopped with an error (exit code $c[exit]) on " . date('M j, H:i', $c['finished']) . '.';
+    }
+    $state = $c['running'] ? 'running' : ($c['status'] === 'paused' ? 'paused' : ($c['restarting'] ? 'restarting' : 'stopped'));
+    $list[] = [
+      'name' => $name, 'tpl' => $hist[$k] ?? $name, 'id' => $c['id'], 'state' => $state, 'auto' => isset($auto[$name]),
+      'level' => $level, 'why' => $why, 'since' => $c['running'] ? $c['started'] : $c['finished'], 'image' => $c['image'],
+      'webui' => $c['webui'], 'ip' => $c['ip'], 'shell' => $c['shell'], 'icon' => isset($icons[$k]),
+      'edit' => isset($files[$k]) ? '/Docker/UpdateContainer?xmlTemplate=edit:' . rawurlencode($files[$k]) : null,
+    ];
+  }
+  usort($list, fn($a, $b) => strcasecmp($a['name'], $b['name']));
+  $count = fn($f) => count(array_filter($list, $f));
+  return ['containers' => $list, 'running' => $count(fn($x) => $x['state'] === 'running'), 'stopped' => $count(fn($x) => $x['state'] !== 'running'),
+          'amber' => $count(fn($x) => $x['level'] === 'amber'), 'sick' => $count(fn($x) => $x['level'] === 'sick'), 'checked' => td_meta('lastcheck')];
+}
 
 // --- Appdata Backup, summarised ---------------------------------------------------------------
 function backup_summary() {

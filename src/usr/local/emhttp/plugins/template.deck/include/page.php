@@ -31,6 +31,11 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
     </aside>
 
     <main class="td-right">
+      <section class="td-panel td-ov" id="td-ov" hidden>
+        <button type="button" class="td-sum" id="td-ovbtn" aria-expanded="false" aria-controls="td-grid"><span class="td-tw" id="td-ovsum"></span><span class="td-chev" aria-hidden="true">▾</span></button>
+        <div class="td-grid" id="td-grid"></div>
+        <div class="td-legend"><span>Colour: running</span><span>Grey: stopped on purpose</span><span class="td-lw">Amber ring: stopped, but set to start automatically</span><span class="td-lb">Red ring: running, but not healthy</span></div>
+      </section>
       <section class="td-panel td-bk" id="td-bk" hidden></section>
       <section class="td-panel td-tlp" id="td-tlp" aria-live="polite"><div class="td-empty">Loading…</div></section>
     </main>

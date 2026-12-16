@@ -80,7 +80,27 @@ function td_scan() {
   } catch (Throwable $e) {
     $db->exec('ROLLBACK');
     td_log('check failed: ' . $e->getMessage());
+    return;
   }
+  try { td_health($now); } catch (Throwable $e) { td_log('health check failed: ' . $e->getMessage()); }
+}
+
+// For "running, but not working": each container's restart count over the last hour, and whether its
+// WebUI answered the last checks. The page reads this; nothing is ever restarted or changed.
+function td_health($now) {
+  $info = td_inspect();
+  if ($info === null) return;
+  $web = td_probe_webuis($info);
+  $was = td_meta('health', []);
+  $h = [];
+  foreach ($info as $name => $c) {
+    $r = array_values(array_filter($was[$name]['r'] ?? [], fn($x) => $x[0] > $now - 3700));
+    $r[] = [$now, $c['restarts']];
+    $w = $was[$name]['w'] ?? 0;
+    if (isset($web[$name])) $w = $web[$name] ? 0 : $w + 1; elseif (!$c['running']) $w = 0;
+    $h[$name] = ['r' => array_slice($r, -14), 'w' => $w, 'wts' => isset($web[$name]) ? $now : ($was[$name]['wts'] ?? null)];
+  }
+  td_set_meta('health', $h);
 }
 
 // Each container's icon, from unRAID's own local copy; kept so removed containers still show it.

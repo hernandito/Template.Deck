@@ -226,5 +226,65 @@ function td_autoupdate() {
   return null;
 }
 
+// Every container's live details, in one docker call: name => state, health, restarts, image,
+// WebUI (with [PORT:x] resolved to the host port), console shell and fixed IP.
+function td_inspect() {
+  exec('docker ps -aq 2>/dev/null', $ids, $rc);
+  if ($rc !== 0) return null;
+  if (!$ids) return [];
+  $json = shell_exec('docker inspect ' . implode(' ', array_map('escapeshellarg', $ids)) . ' 2>/dev/null');
+  $out = [];
+  foreach (json_decode((string)$json, true) ?: [] as $c) {
+    $name = ltrim($c['Name'] ?? '', '/');
+    if ($name === '') continue;
+    $st = $c['State'] ?? [];
+    $labels = $c['Config']['Labels'] ?? [];
+    $net = $c['HostConfig']['NetworkMode'] ?? '';
+    $ports = $c['NetworkSettings']['Ports'] ?? [];
+    $web = (string)($labels['net.unraid.docker.webui'] ?? '');
+    if ($web !== '') $web = preg_replace_callback('/\[PORT:(\d+)\]/', function ($m) use ($ports) {
+      foreach (["$m[1]/tcp", "$m[1]/udp"] as $p) if (!empty($ports[$p][0]['HostPort'])) return $ports[$p][0]['HostPort'];
+      return $m[1];
+    }, $web);
+    $ip = '';
+    if (!in_array($net, ['bridge', 'host', 'default', 'none'], true) && !str_starts_with($net, 'container:'))
+      foreach ($c['NetworkSettings']['Networks'] ?? [] as $n) if (!empty($n['IPAddress'])) { $ip = $n['IPAddress']; break; }
+    $out[$name] = [
+      'id' => $c['Id'] ?? '', 'status' => $st['Status'] ?? '', 'running' => !empty($st['Running']), 'restarting' => !empty($st['Restarting']),
+      'exit' => (int)($st['ExitCode'] ?? 0), 'started' => strtotime($st['StartedAt'] ?? '') ?: null, 'finished' => strtotime($st['FinishedAt'] ?? '') ?: null,
+      'health' => $st['Health']['Status'] ?? '', 'streak' => (int)($st['Health']['FailingStreak'] ?? 0),
+      'restarts' => (int)($c['RestartCount'] ?? 0), 'image' => $c['Config']['Image'] ?? '', 'webui' => $web,
+      'shell' => (string)($labels['net.unraid.docker.shell'] ?? '') ?: 'sh', 'ip' => $ip, 'network' => $net,
+    ];
+  }
+  return $out;
+}
+
+// Does each running container's WebUI answer? Checked by the 5-minute check, all at once, 4 seconds each.
+// A container's own address, or this server's, is all it ever contacts.
+function td_probe_webuis($info) {
+  $mh = curl_multi_init(); $hs = [];
+  foreach ($info as $name => $c) {
+    if (!$c['running'] || $c['webui'] === '') continue;
+    $url = str_replace('[IP]', $c['ip'] ?: '127.0.0.1', $c['webui']);
+    if (!preg_match('#^https?://(127\.0\.0\.1|localhost|\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\])(:\d+)?(/|$)#i', $url)) continue;
+    $h = curl_init($url);
+    curl_setopt_array($h, [CURLOPT_NOBODY => false, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 3,
+      CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0, CURLOPT_FOLLOWLOCATION => false, CURLOPT_RANGE => '0-0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS]);
+    curl_multi_add_handle($mh, $h);
+    $hs[$name] = $h;
+  }
+  do { $s = curl_multi_exec($mh, $run); if ($run) curl_multi_select($mh, 1); } while ($run && $s === CURLM_OK);
+  $out = [];
+  foreach ($hs as $name => $h) {
+    $code = curl_getinfo($h, CURLINFO_RESPONSE_CODE);
+    $out[$name] = $code > 0;   // any HTTP answer (even a login page or 404) means it is up
+    curl_multi_remove_handle($mh, $h);
+    if (PHP_MAJOR_VERSION < 8) curl_close($h);
+  }
+  curl_multi_close($mh);
+  return $out;
+}
+
 // Plain-words lines for the server log (the capture script runs in the background).
 function td_log($msg) { @exec('logger -t template.deck ' . escapeshellarg($msg)); }

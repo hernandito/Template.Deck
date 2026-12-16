@@ -36,7 +36,8 @@
   };
 
   // ---- state ----
-  let list = [], info = {}, sel = '*', filt = 'all', q = '', hideDel = true;
+  let list = [], info = {}, sel = '*', filt = 'all', q = '', hideDel = true, ov = null;
+  const ovOf = (name) => ov && ov.containers.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
   let events = [], more = false, loading = false, days = [], year = null, backup = null;
   const byKey = () => { const m = {}; list.forEach((c) => { m[c.tpl.toLowerCase()] = c; }); return m; };
 
@@ -56,8 +57,8 @@
     const live = list.filter((c) => c.state !== 'gone' && match(c) && (filt === 'all' || (filt === 'stopped' && c.state !== 'running')));
     const gone = hideDel ? [] : list.filter((c) => c.state === 'gone' && match(c) && (filt === 'all' || filt === 'gone'));
     const liveShown = filt === 'gone' ? [] : live;
-    const row = (c) => `<div class="td-row${c.tpl === sel ? ' td-sel' : ''}${c.state === 'gone' ? ' td-gone' : ''}" role="option" tabindex="0" aria-selected="${c.tpl === sel}" data-sel="${esc(c.tpl)}"${c.state === 'gone' ? ` title="${c.template ? 'No container: only its template is left' : 'Deleted: its last settings are kept here'}"` : ''}>
-      ${av(c, c.state === 'stopped' ? 'td-grey' : '')}<span class="td-nm">${esc(c.name)}</span><span class="td-when">${c.last ? esc(dayLabel(dayOf(c.last))) : ''}</span></div>`;
+    const row = (c) => `<div class="td-row${c.tpl === sel ? ' td-sel' : ''}${c.state === 'gone' ? ' td-gone' : ''}" role="option" tabindex="0" aria-selected="${c.tpl === sel}" data-sel="${esc(c.tpl)}"${c.state === 'gone' ? ` title="${c.template ? 'No container: only its template is left' : 'Deleted: its last settings are kept here'}"` : ovOf(c.name)?.level === 'sick' ? ` title="${esc(ovOf(c.name).why.join(' '))}"` : ''}>
+      ${av(c, c.state === 'stopped' ? 'td-grey' : ovOf(c.name)?.level === 'sick' ? 'td-sick' : '')}<span class="td-nm">${esc(c.name)}</span><span class="td-when">${c.last ? esc(dayLabel(dayOf(c.last))) : ''}</span></div>`;
     const recent = list.filter((c) => c.last && c.last > Date.now() / 1000 - 30 * 86400).length;
     $('td-list').innerHTML =
       `<div class="td-row td-all${sel === '*' ? ' td-sel' : ''}" role="option" tabindex="0" aria-selected="${sel === '*'}" data-sel="*">${allIcon}<span class="td-nm">All changes</span>${recent ? `<span class="td-pill td-p-gray" title="Containers changed in the last 30 days">${recent}</span>` : '<span></span>'}</div>` +
@@ -174,7 +175,7 @@
     const head = all
       ? `<div class="td-thead"><span class="td-av td-lg">★</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
       : `<div class="td-thead">${av(c || sel, 'td-lg' + (c && c.state !== 'running' ? ' td-grey' : ''))}<div class="td-grow"><h3 class="td-c">${esc(c ? c.name : sel)}</h3><div class="td-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
-          <div class="td-btns">${c && c.state !== 'gone' ? `<a class="td-btn td-tr" href="/Docker/UpdateContainer?xmlTemplate=edit:${encodeURIComponent('/boot/config/plugins/dockerMan/templates-user/my-' + c.tpl + '.xml')}" data-tip="Opens unRAID's own edit page for this container.">Edit in unRAID</a>` : ''}</div></div>`;
+          <div class="td-btns">${c && c.state !== 'gone' ? `<button type="button" class="td-btn td-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}</div></div>`;
     $('td-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="td-tline" id="td-tline">${html}</ol>`;
   }
   const state = (c) => !c ? '' : c.state === 'running' ? '<span class="td-pill td-p-ok">running</span>' : c.state === 'stopped' ? '<span class="td-pill td-p-gray">stopped</span>'
@@ -226,7 +227,7 @@
   // ---- windows ----
   const shade = $('td-shade'), win = $('td-win');
   let lastFocus = null;
-  function openWin(html, wide) { lastFocus = document.activeElement; win.className = 'td-win' + (wide ? ' td-wide' : ''); win.innerHTML = html; shade.hidden = false; (win.querySelector('.td-go,.td-bad,.td-btn') || win).focus(); }
+  function openWin(html, wide) { lastFocus = document.activeElement; win.className = 'td-win' + (wide ? ' td-wide' : ''); win.innerHTML = html; shade.hidden = false; (win.querySelector('.td-go:not([disabled])') || win.querySelector('[data-close]') || win).focus(); }
   function closeWin() { shade.hidden = true; win.innerHTML = ''; if (lastFocus) lastFocus.focus(); }
   function toast(t) { const d = document.createElement('div'); d.className = 'td-toast'; d.setAttribute('role', 'status'); d.textContent = t; root.append(d); setTimeout(() => d.remove(), 3200); }
   const SECTIONS = [['Port', 'Ports'], ['Path', 'Paths'], ['Variable', 'Variables'], ['Label', 'Labels'], ['Device', 'Devices']];
@@ -299,12 +300,65 @@
       <div class="td-wbtns"><a class="td-btn" href="/Settings/AB.Main" data-tip="Opens the Appdata Backup plugin's own page.">Open Appdata Backup</a><button type="button" class="td-btn" data-close>Close</button></div>`, true);
   }
 
+  // ---- the container strip and its popup (Phase 2) ----
+  const ago = (ts) => { if (!ts) return ''; let s = Date.now() / 1000 - ts; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' minutes'; s /= 3600; if (s < 48) return Math.round(s) + ' hours'; return Math.round(s / 24) + ' days'; };
+  const webuiOf = (c) => c.webui ? c.webui.replace('[IP]', c.ip || location.hostname) : '';
+  function renderOverview() {
+    const box = $('td-ov');
+    if (!ov || ov.error) { box.hidden = true; return; }
+    box.hidden = false;
+    let open = false;
+    try { open = localStorage.getItem('td-ov-open') === '1'; } catch (e) { /* private window */ }
+    box.classList.toggle('td-open', open);
+    $('td-ovbtn').setAttribute('aria-expanded', open);
+    $('td-ovsum').innerHTML = `<b>${ov.running}</b> running · <b>${ov.stopped}</b> stopped` + (ov.amber ? ` · <b class="td-w">${ov.amber} should be running</b>` : '') + (ov.sick ? ` · <b class="td-r">${ov.sick} not healthy</b>` : '');
+    $('td-grid').innerHTML = ov.containers.map((c) => {
+      const cls = c.level === 'sick' ? 'td-sick' : c.level === 'amber' ? 'td-off td-amber' : c.state !== 'running' ? 'td-off' : '';
+      const tip = c.name + (c.level === 'ok' ? (c.state === 'running' ? '' : ' · stopped') : ' · ' + c.why[0].replace(/\.$/, ''));
+      const inner = c.icon ? `<img src="${API}?a=icon&amp;tpl=${encodeURIComponent(c.name)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'td-ltr',textContent:'${esc(c.name[0].toUpperCase())}'}))">` : `<span class="td-ltr">${esc(c.name[0].toUpperCase())}</span>`;
+      return `<button type="button" class="td-ico td-tb ${cls}" data-act="pop" data-c="${esc(c.name)}" data-tip="${esc(tip)}" aria-label="${esc(c.name)}">${inner}</button>`;
+    }).join('');
+  }
+  function popWin(name) {
+    const c = ovOf(name);
+    if (!c) { toast('That container no longer exists.'); return; }
+    const run = c.state === 'running', web = webuiOf(c);
+    const pill = c.level === 'sick' ? `<span class="td-pill td-p-bad">${run ? 'running · not healthy' : 'not working'}</span>`
+      : run ? `<span class="td-pill td-p-ok">running · up ${ago(c.since)}</span>`
+      : c.level === 'amber' ? '<span class="td-pill td-p-warn">stopped · set to start automatically</span>' : '<span class="td-pill td-p-gray">stopped</span>';
+    const why = c.why.length ? `<div class="td-why td-${c.level === 'sick' ? 'sick' : 'amber'}"><b>${c.level === 'sick' ? (run ? 'Running, but not working.' : 'Not working.') : 'Should be running.'}</b><ul>${c.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+      <div style="color:var(--td-muted);margin-top:4px">${c.level === 'sick' ? 'Look at its logs first, then try Restart.' : 'Start it, or turn off its autostart if it should stay stopped.'}</div></div>` : '';
+    const b = (attr, label, tip, cls = '', dis = false) => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn ${cls}" ${attr}${dis ? ' disabled' : ''}>${label}</button></span>`;
+    openWin(`<div class="td-cpop"><div class="td-ct">${av(c.name, 'td-xl' + (run ? '' : ' td-grey'))}<div><b id="td-wh">${esc(c.name)}</b>${pill}
+      <div style="font:12px var(--td-mono);color:var(--td-muted);margin-top:4px;overflow-wrap:anywhere">${esc(c.image)}</div></div></div>${why}
+      <div class="td-secl">Run</div><div class="td-agrid">${run
+        ? b(`data-act="cact" data-a="stop" data-c="${esc(c.name)}"`, 'Stop', 'Stops the container.') + b(`data-act="cact" data-a="restart" data-c="${esc(c.name)}"`, 'Restart', 'Stops it and starts it again.')
+        : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, 'Start', 'Starts the container.', 'td-go')}</div>
+      <div class="td-secl">Open</div><div class="td-agrid">
+        ${web && run ? `<span data-tip="Opens the app's web page in a new tab."><a class="td-btn" href="${esc(web)}" target="_blank" rel="noopener">WebUI</a></span>` : b('', 'WebUI', web ? 'Start the container first.' : 'This container has no WebUI.', '', true)}
+        ${b(`data-act="logs" data-c="${esc(c.name)}"`, 'Logs', 'Opens unRAID\'s log window for this container.')}
+        ${b(`data-act="console" data-c="${esc(c.name)}" data-sh="${esc(c.shell)}"`, 'Console', run ? 'Opens unRAID\'s console window inside this container.' : 'Start the container first.', '', !run)}</div>
+      <div class="td-secl">Manage</div><div class="td-agrid">
+        ${c.edit ? `<span data-tip="Opens unRAID's edit page for this container."><a class="td-btn" href="${esc(c.edit)}">Edit</a></span>` : b('', 'Edit', 'Its template is missing, so unRAID can\'t edit it.', '', true)}
+        ${b(`data-sel="${esc(c.tpl)}"`, 'History', 'Shows this container\'s template history.')}
+        ${b(`data-act="rmask" data-c="${esc(c.name)}"`, 'Remove…', 'Removes the container after a confirmation. Its template is kept.')}</div>
+      <div class="td-wbtns"><button type="button" class="td-btn" data-close>Close</button></div></div>`);
+  }
+  // unRAID's own container actions (the same request its Docker page sends)
+  async function dockerAction(action, c, image) {
+    const body = new URLSearchParams({ action, container: c.id, name: c.name, image: image || '', csrf_token: typeof csrf_token !== 'undefined' ? csrf_token : '' });
+    const r = await fetch('/plugins/dynamix.docker.manager/include/Events.php', { method: 'POST', body });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || (j.success !== true && j.success !== undefined && j.success !== '')) throw new Error(typeof j.success === 'string' && j.success ? j.success : (j.error || 'unRAID didn\'t do that.'));
+  }
+  async function refreshOverview() { try { ov = await get('a=overview'); } catch (e) { ov = null; } renderOverview(); renderList(); }
+
   // ---- loading ----
   async function refresh() {
     try {
-      const [l, d, b] = await Promise.all([get('a=list'), get('a=days'), get('a=backup')]);
-      list = l.containers; info = l; days = d.days; backup = b;
-      renderHead(); renderList(); renderBackup();
+      const [l, d, b, o] = await Promise.all([get('a=list'), get('a=days'), get('a=backup'), get('a=overview').catch(() => null)]);
+      list = l.containers; info = l; days = d.days; backup = b; ov = o;
+      renderHead(); renderList(); renderBackup(); renderOverview();
       await loadEvents(true);
       renderTimeline();
     } catch (e) { $('td-tlp').innerHTML = `<div class="td-empty">${esc(e.message)}</div>`; }
@@ -348,6 +402,33 @@
       else if (b.dataset.act === 'restore') restoreWin(b.dataset.v, b.dataset.tpl, Number(b.dataset.ts));
       else if (b.dataset.act === 'undo') undoWin(b.dataset.ev, b.dataset.tpl);
       else if (b.dataset.act === 'bkdetails') backupWin();
+      else if (b.dataset.act === 'pop') popWin(b.dataset.c);
+      else if (b.dataset.act === 'logs') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, '.log'); else toast('Open the logs from unRAID\'s Docker page.'); }
+      else if (b.dataset.act === 'console') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, b.dataset.sh || 'sh'); else toast('Open the console from unRAID\'s Docker page.'); }
+      else if (b.dataset.act === 'cact') {
+        const c = ovOf(b.dataset.c), a = b.dataset.a;
+        win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        b.textContent = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…' }[a];
+        try { await dockerAction(a, c); toast(`${c.name} ${{ start: 'started', stop: 'stopped', restart: 'restarted' }[a]}.`); }
+        catch (err) { toast(`${c.name}: ${err.message}`); }
+        await refreshOverview();
+        popWin(c.name);
+      }
+      else if (b.dataset.act === 'rmask') {
+        const c = ovOf(b.dataset.c);
+        openWin(`<h4 id="td-wh">Remove the <span class="td-fn">${esc(c.name)}</span> container?</h4>
+          <p>The container is removed. Its template stays, so it can be put back from Add Container (or from its history here). Its appdata folder isn't touched.</p>
+          <label style="font-size:13px;display:flex;gap:7px;align-items:center"><input type="checkbox" id="td-rmimg"> Also remove its image (<code>${esc(c.image)}</code>)</label>
+          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-bad" data-do="rm" data-c="${esc(c.name)}">Remove container</button></div>`);
+      }
+      else if (b.dataset.do === 'rm') {
+        const c = ovOf(b.dataset.c), img = $('td-rmimg')?.checked;
+        win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try { await dockerAction(img ? 'remove_all' : 'remove_container', c, img ? c.image : ''); closeWin(); toast(`${c.name} removed.`); }
+        catch (err) { closeWin(); toast(`${c.name}: ${err.message}`); }
+        await post({ action: 'check' }).catch(() => {});
+        await refresh();
+      }
       else if (b.dataset.act === 'more') { await loadEvents(false); renderTimeline(); }
     } catch (err) { toast(err.message); }
   });
@@ -358,6 +439,11 @@
   });
   root.addEventListener('change', (e) => { if (e.target.id === 'td-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
   $('td-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); });
+  $('td-ovbtn').addEventListener('click', () => {
+    const open = $('td-ov').classList.toggle('td-open');
+    $('td-ovbtn').setAttribute('aria-expanded', open);
+    try { localStorage.setItem('td-ov-open', open ? '1' : '0'); } catch (e) { /* private window */ }
+  });
   $('td-hidedel').addEventListener('change', (e) => {
     hideDel = e.target.checked; $('td-chipgone').disabled = hideDel;
     if (hideDel && filt === 'gone') filt = 'all';
@@ -373,7 +459,11 @@
   // a save made elsewhere shows up here without reloading the page
   setInterval(async () => {
     if (document.hidden || !shade.hidden) return;
-    try { const l = await get('a=list'); if (l.lastcheck !== info.lastcheck || l.containers.length !== list.length) { const keep = $('td-tline')?.scrollTop; await refresh(); if ($('td-tline') && keep) $('td-tline').scrollTop = keep; } } catch (e) { /* next time */ }
+    try {
+      const l = await get('a=list');
+      if (l.lastcheck !== info.lastcheck || l.containers.length !== list.length) { const keep = $('td-tline')?.scrollTop; await refresh(); if ($('td-tline') && keep) $('td-tline').scrollTop = keep; }
+      else await refreshOverview();   // containers start and stop without any template changing
+    } catch (e) { /* next time */ }
   }, 60000);
 
   refresh();

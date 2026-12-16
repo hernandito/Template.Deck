@@ -274,6 +274,8 @@
 /* more graphic timeline: larger icons, each date on a faint band */
 #td .td-who .td-av { width: 32px; height: 32px; border-radius: 8px; font-size: 14px; }
 #td .td-ev .td-top { min-height: 34px; }
+/* the time sits at the far right of the line, so each change starts with its icon */
+#td .td-ev .td-top .td-t { order: 9; margin-left: auto; padding-left: 12px; }
 #td .td-dh { background: var(--td-band); border-radius: 8px; padding: 6px 12px; margin: 2px 0 10px -6px; }
 #td .td-dh::before { left: -21px; }
 #td .td-icons-day .td-av { width: 36px; height: 36px; border-radius: 8px; font-size: 15px; }

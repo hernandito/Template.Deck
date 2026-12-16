@@ -5,7 +5,7 @@ if (!isset($display)) return;
 $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 'light';
 ?>
 <style>#td { visibility: hidden; }</style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <link type="text/css" rel="stylesheet" href="<?autov('/plugins/template.deck/template-deck.css')?>">
 
 <div id="td" class="td-<?=$tdTheme?>">

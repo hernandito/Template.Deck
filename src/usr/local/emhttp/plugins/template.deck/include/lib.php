@@ -1,0 +1,230 @@
+<?php
+/* Template Deck: shared code for the capture script (capture.php) and the page's data (api.php).
+ *
+ * Everything Template Deck knows lives in one SQLite file in appdata (td_db()):
+ *   versions  every distinct version of each Docker template (the XML, compressed), stored only
+ *             when something that matters changed (td_norm decides what matters)
+ *   events    what happened and when: a template changed, was restored, first seen, added or
+ *             removed; a container installed or removed; autostart / auto-update turned on or off
+ *   days      which containers existed on each day, and whether they ran
+ *   icons     each container's icon, so removed ones still show theirs
+ *   ab        how each night's Appdata Backup run went
+ *   meta      small key/value state (what the last check saw)
+ * A template is known by its file name in unRAID's templates folder: my-Plex.xml is "Plex". */
+
+const TD_TEMPLATES = '/boot/config/plugins/dockerMan/templates-user';
+const TD_FLASH     = '/boot/config/plugins/template.deck';
+const TD_RUN       = '/var/run/template.deck';
+const TD_AUTOSTART = '/var/lib/docker/unraid-autostart';
+const TD_ICONS     = '/var/lib/docker/unraid/images';
+const TD_AB_CONFIG = '/boot/config/plugins/appdata.backup/config.json';
+const TD_AB_STATUS = '/boot/config/plugins/appdata.backup/status.json';
+const TD_AB_LOG    = '/tmp/appdata.backup/ab.log';
+
+// Where the database lives: appdata/template.deck. When the appdata share stays on one pool,
+// use that pool's path directly so a check never has to go through the user-share layer.
+function td_data_dir() {
+  if (PHP_SAPI === 'cli' && getenv('TD_DATA')) return rtrim(getenv('TD_DATA'), '/');   // tests only
+  return td_appdata() . '/template.deck';
+}
+// The appdata folder itself (also where the old Docker Reports snapshots are).
+function td_appdata() {
+  $docker = @parse_ini_file('/boot/config/docker.cfg') ?: [];
+  $base = rtrim($docker['DOCKER_APP_CONFIG_PATH'] ?? '/mnt/user/appdata', '/');
+  if (preg_match('#^/mnt/user0?/([^/]+)(/.*)?$#', $base, $m)) {
+    $share = @parse_ini_file("/boot/config/shares/{$m[1]}.cfg") ?: [];
+    $pool = $share['shareCachePool'] ?? '';
+    if ($pool && in_array($share['shareUseCache'] ?? '', ['only', 'prefer'], true) && is_dir("/mnt/$pool/{$m[1]}"))
+      $base = "/mnt/$pool/{$m[1]}" . ($m[2] ?? '');
+  }
+  return $base;
+}
+
+function td_db() {
+  static $db = null;
+  if ($db) return $db;
+  $dir = td_data_dir();
+  if (!is_dir($dir)) @mkdir($dir, 0755, true);
+  $db = new SQLite3("$dir/template.deck.db");
+  $db->busyTimeout(15000);
+  $db->exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=OFF;');
+  $db->exec('
+    CREATE TABLE IF NOT EXISTS versions (id INTEGER PRIMARY KEY, tpl TEXT NOT NULL, ts INTEGER NOT NULL, hash TEXT NOT NULL, xml BLOB NOT NULL, source TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS versions_tpl ON versions (tpl, ts);
+    CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, tpl TEXT NOT NULL, kind TEXT NOT NULL, version INTEGER, prev INTEGER, data TEXT);
+    CREATE INDEX IF NOT EXISTS events_ts ON events (ts);
+    CREATE INDEX IF NOT EXISTS events_tpl ON events (tpl, ts);
+    CREATE TABLE IF NOT EXISTS days (day TEXT NOT NULL, tpl TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (day, tpl));
+    CREATE TABLE IF NOT EXISTS icons (tpl TEXT PRIMARY KEY, hash TEXT, png BLOB, ts INTEGER);
+    CREATE TABLE IF NOT EXISTS ab (day TEXT PRIMARY KEY, state TEXT, msg TEXT, size INTEGER, duration INTEGER, ts INTEGER);
+    CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+  ');
+  return $db;
+}
+
+function td_meta($k, $default = null) {
+  $v = td_db()->querySingle('SELECT v FROM meta WHERE k = ' . td_q($k));
+  return $v === null ? $default : json_decode($v, true);
+}
+function td_set_meta($k, $v) {
+  $st = td_db()->prepare('INSERT INTO meta (k, v) VALUES (:k, :v) ON CONFLICT(k) DO UPDATE SET v = excluded.v');
+  $st->bindValue(':k', $k); $st->bindValue(':v', json_encode($v)); $st->execute();
+}
+function td_q($s) { return "'" . SQLite3::escapeString((string)$s) . "'"; }
+function td_rows($sql, $bind = []) {
+  $st = td_db()->prepare($sql);
+  foreach ($bind as $k => $v) $st->bindValue($k, $v, is_int($v) ? SQLITE3_INTEGER : SQLITE3_TEXT);
+  $r = $st->execute(); $out = [];
+  while ($row = $r->fetchArray(SQLITE3_ASSOC)) $out[] = $row;
+  return $out;
+}
+function td_settings() {
+  $s = @parse_ini_file(TD_FLASH . '/settings.cfg') ?: [];
+  return $s + ['keep' => '0', 'notify' => 'no'];   // keep: years of history (0 = forever)
+}
+
+// "my-Plex.xml" -> "Plex". Only names unRAID itself would write are accepted.
+function td_tpl_of($file) {
+  $b = basename($file);
+  return preg_match('/^my-(.+)\.xml$/', $b, $m) && td_tpl_ok($m[1]) ? $m[1] : null;
+}
+function td_tpl_ok($t) { return is_string($t) && preg_match('/^[A-Za-z0-9][A-Za-z0-9._ +-]{0,100}$/', $t) && !str_contains($t, '..'); }
+function td_tpl_file($tpl) { return TD_TEMPLATES . "/my-$tpl.xml"; }
+
+// --- what a template says --------------------------------------------------------------------
+// The settings that matter, in a stable shape. Ignored on purpose: the date it was installed, its
+// description, support and donation links, category: they change on every save or with every
+// template update from CA, and say nothing about how the container runs.
+const TD_FIELDS = [
+  'Repository' => 'Image', 'Network' => 'Network', 'MyIP' => 'Fixed IP', 'Privileged' => 'Privileged',
+  'WebUI' => 'WebUI', 'ExtraParams' => 'Extra parameters', 'PostArgs' => 'Post arguments',
+  'CPUset' => 'CPU pinning', 'Shell' => 'Console shell', 'ExtraNetworks' => 'Extra networks', 'Icon' => 'Icon',
+];
+function td_norm($xml) {
+  $prev = libxml_use_internal_errors(true);
+  $x = simplexml_load_string((string)$xml, 'SimpleXMLElement', LIBXML_NONET);
+  libxml_use_internal_errors($prev);
+  if (!$x) return null;
+  // unRAID writes some characters twice-encoded (&amp;gt; for >): shown the way its edit page shows them
+  $t = fn($s) => trim(html_entity_decode((string)$s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+  $n = ['name' => $t($x->Name), 'fields' => [], 'config' => []];
+  foreach (TD_FIELDS as $tag => $_) $n['fields'][$tag] = $t($x->$tag);
+  foreach ($x->Config as $c) {
+    $type = (string)$c['Type'];
+    $target = $t($c['Target']);
+    $key = $type . '|' . ($target !== '' ? $target : $t($c['Name']));
+    $n['config'][$key] = [
+      'type' => $type, 'target' => $target, 'name' => $t($c['Name']),
+      'value' => $t($c), 'mode' => trim((string)$c['Mode']), 'mask' => strtolower((string)$c['Mask']) === 'true',
+    ];
+  }
+  ksort($n['config']);
+  return $n;
+}
+function td_hash($norm) { return sha1(json_encode($norm)); }
+
+// What changed from one version to the next, as a list the page shows line by line.
+// Masked values (passwords, API keys) are never included, only that they changed.
+const TD_TYPES = ['Path' => 'Path', 'Port' => 'Port', 'Variable' => 'Variable', 'Label' => 'Label', 'Device' => 'Device'];
+function td_diff($a, $b) {
+  $out = [];
+  if (($a['name'] ?? '') !== ($b['name'] ?? '')) $out[] = ['label' => 'Name', 'kind' => 'change', 'old' => $a['name'] ?? '', 'new' => $b['name'] ?? ''];
+  foreach (TD_FIELDS as $tag => $label) {
+    $o = $a['fields'][$tag] ?? ''; $nw = $b['fields'][$tag] ?? '';
+    if ($o === $nw) continue;
+    $out[] = ['label' => $label, 'kind' => $o === '' ? 'add' : ($nw === '' ? 'remove' : 'change'), 'old' => $o, 'new' => $nw];
+  }
+  $keys = array_unique(array_merge(array_keys($a['config'] ?? []), array_keys($b['config'] ?? [])));
+  sort($keys);
+  foreach ($keys as $k) {
+    $o = $a['config'][$k] ?? null; $nw = $b['config'][$k] ?? null;
+    $c = $nw ?? $o;
+    $label = TD_TYPES[$c['type']] ?? ($c['type'] ?: 'Setting');
+    $what = $c['type'] === 'Variable' || $c['type'] === 'Label' ? ($c['target'] ?: $c['name']) : ($c['target'] ?: $c['name']);
+    $mask = ($o['mask'] ?? false) || ($nw['mask'] ?? false);
+    if (!$o) { $out[] = ['label' => "Added " . strtolower($label), 'kind' => 'add', 'what' => $what, 'new' => $mask ? '••••' : $nw['value'], 'mode' => $nw['mode']]; continue; }
+    if (!$nw) { $out[] = ['label' => "Removed " . strtolower($label), 'kind' => 'remove', 'what' => $what, 'old' => $mask ? '••••' : $o['value']]; continue; }
+    if ($o['value'] !== $nw['value'])
+      $out[] = ['label' => $label, 'kind' => 'change', 'what' => $what, 'old' => $mask ? '••••' : $o['value'], 'new' => $mask ? '•••• (changed)' : $nw['value']];
+    if ($o['mode'] !== $nw['mode'])
+      $out[] = ['label' => "$label mode", 'kind' => 'change', 'what' => $what, 'old' => $o['mode'], 'new' => $nw['mode']];
+  }
+  return $out;
+}
+
+// --- reading and writing the history ------------------------------------------------------------
+function td_last_version($tpl) {
+  $r = td_rows('SELECT id, ts, hash, xml FROM versions WHERE tpl = :t ORDER BY ts DESC, id DESC LIMIT 1', [':t' => $tpl]);
+  if (!$r) return null;
+  $r[0]['xml'] = gzuncompress($r[0]['xml']);
+  return $r[0];
+}
+function td_version($id) {
+  $r = td_rows('SELECT id, tpl, ts, hash, xml, source FROM versions WHERE id = :i', [':i' => (int)$id]);
+  if (!$r) return null;
+  $r[0]['xml'] = gzuncompress($r[0]['xml']);
+  return $r[0];
+}
+function td_add_version($tpl, $ts, $hash, $xml, $source) {
+  $st = td_db()->prepare('INSERT INTO versions (tpl, ts, hash, xml, source) VALUES (:t, :ts, :h, :x, :s)');
+  $st->bindValue(':t', $tpl); $st->bindValue(':ts', $ts, SQLITE3_INTEGER); $st->bindValue(':h', $hash);
+  $st->bindValue(':x', gzcompress($xml, 9), SQLITE3_BLOB); $st->bindValue(':s', $source);
+  $st->execute();
+  return td_db()->lastInsertRowID();
+}
+function td_add_event($ts, $tpl, $kind, $data = [], $version = null, $prev = null) {
+  $st = td_db()->prepare('INSERT INTO events (ts, tpl, kind, version, prev, data) VALUES (:ts, :t, :k, :v, :p, :d)');
+  $st->bindValue(':ts', $ts, SQLITE3_INTEGER); $st->bindValue(':t', $tpl); $st->bindValue(':k', $kind);
+  $st->bindValue(':v', $version, $version === null ? SQLITE3_NULL : SQLITE3_INTEGER);
+  $st->bindValue(':p', $prev, $prev === null ? SQLITE3_NULL : SQLITE3_INTEGER);
+  $st->bindValue(':d', json_encode($data, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+  $st->execute();
+}
+
+// One template file seen at $ts: stores a new version (and its event) when what matters changed.
+// Returns the event kind it recorded, or null when nothing changed.
+function td_take($tpl, $xml, $ts, $source, $firstKind = 'added', $note = '') {
+  $norm = td_norm($xml);
+  if (!$norm) return null;
+  $hash = td_hash($norm);
+  $last = td_last_version($tpl);
+  if ($last && $last['hash'] === $hash) return null;
+  $vid = td_add_version($tpl, $ts, $hash, $xml, $source);
+  if (!$last) { td_add_event($ts, $tpl, $firstKind, ['name' => $norm['name'], 'note' => $note], $vid); return $firstKind; }
+  $changes = td_diff(td_norm($last['xml']) ?? ['fields' => [], 'config' => []], $norm);
+  td_add_event($ts, $tpl, 'change', ['name' => $norm['name'], 'changes' => $changes, 'note' => $source === 'import' ? $note : ''], $vid, (int)$last['id']);
+  return 'change';
+}
+
+// The containers Docker knows: name => running | stopped (one docker call).
+function td_containers() {
+  $out = [];
+  exec('docker ps -a --format "{{.Names}}\t{{.State}}" 2>/dev/null', $lines, $rc);
+  if ($rc !== 0) return null;   // Docker not running: say nothing about containers
+  foreach ($lines as $l) {
+    [$n, $s] = array_pad(explode("\t", $l, 2), 2, '');
+    if ($n !== '') $out[$n] = $s === 'running' ? 'running' : ($s === 'restarting' ? 'restarting' : 'stopped');
+  }
+  return $out;
+}
+function td_autostart() {
+  $out = [];
+  foreach (@file(TD_AUTOSTART, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $l) {
+    $n = trim(strtok($l, " \t"));
+    if ($n !== '') $out[$n] = true;
+  }
+  return $out;
+}
+function td_autoupdate() {
+  foreach (['/boot/config/plugins/ca.update.applications/DockerUpdateSettings.json', '/boot/config/plugins/community.applications/DockerUpdateSettings.json'] as $f) {
+    if (!is_file($f)) continue;
+    $j = json_decode(@file_get_contents($f), true) ?: [];
+    $out = [];
+    foreach ($j['containers'] ?? [] as $n => $c) if (!empty($c['update'])) $out[$n] = true;
+    return $out;
+  }
+  return null;
+}
+
+// Plain-words lines for the server log (the capture script runs in the background).
+function td_log($msg) { @exec('logger -t template.deck ' . escapeshellarg($msg)); }

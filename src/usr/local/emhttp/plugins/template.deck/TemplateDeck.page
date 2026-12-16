@@ -1,0 +1,11 @@
+Menu="Docker:2"
+Title="Templates"
+Tag="history"
+Cond="is_file('/var/run/dockerd.pid')"
+Markdown="false"
+---
+<?
+// Template Deck's page, a tab of the Docker page: every change to the Docker templates, and how
+// the nightly Appdata Backup went.
+include "$docroot/plugins/template.deck/include/page.php";
+?>

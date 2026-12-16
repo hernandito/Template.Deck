@@ -1,0 +1,369 @@
+/* Template Deck: draws the page from include/api.php.
+ * Side menu: All changes, then the containers (deleted ones on top when shown). Right: the backup
+ * strip and one vertical timeline, of every container (All changes) or of the one picked. */
+(function () {
+  'use strict';
+  const root = document.getElementById('td');
+  if (!root) return;
+  const API = '/plugins/template.deck/include/api.php';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayOf = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const hm = (ts) => { const d = new Date(ts * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const today = () => dayOf(Date.now() / 1000);
+  const dayLabel = (day, long) => {
+    const [y, m, d] = day.split('-').map(Number);
+    const s = `${MON[m - 1]} ${d}` + (y !== new Date().getFullYear() ? `, ${y}` : '');
+    if (!long) return s;
+    if (day === today()) return 'Today · ' + s;
+    if (day === dayOf(Date.now() / 1000 - 86400)) return 'Yesterday · ' + s;
+    return s;
+  };
+  const when = (ts) => { if (!ts) return ''; const d = dayOf(ts); return d === today() ? 'today ' + hm(ts) : dayLabel(d); };
+  const size = (b) => { if (b == null) return '—'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++; } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + ' ' + u[i]; };
+  const dur = (s) => s == null ? '' : s < 3600 ? Math.round(s / 60) + ' m' : Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' m';
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+  const get = async (q) => { const r = await fetch(API + '?' + q, { cache: 'no-store' }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The server didn\'t answer.'); return r.json(); };
+  const post = async (fields) => {
+    const body = new URLSearchParams(fields);
+    body.append('csrf_token', typeof csrf_token !== 'undefined' ? csrf_token : '');
+    const r = await fetch(API, { method: 'POST', body });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || 'That didn\'t work.');
+    return j;
+  };
+
+  // ---- state ----
+  let list = [], info = {}, sel = '*', filt = 'all', q = '', hideDel = true;
+  let events = [], more = false, loading = false, days = [], year = null, backup = null;
+  const byKey = () => { const m = {}; list.forEach((c) => { m[c.tpl.toLowerCase()] = c; }); return m; };
+
+  // ---- icons: the container's own, else its first letter ----
+  const av = (c, cls = '') => {
+    const name = typeof c === 'string' ? c : c.name;
+    const it = typeof c === 'string' ? byKey()[c.toLowerCase()] : c;
+    const letter = esc((name || '?')[0].toUpperCase());
+    if (it && it.icon) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(it.tpl)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
+    return `<span class="td-av ${cls}">${letter}</span>`;
+  };
+  const allIcon = '<span class="td-av"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>';
+
+  // ---- side menu ----
+  function renderList() {
+    const match = (c) => !q || c.name.toLowerCase().includes(q);
+    const live = list.filter((c) => c.state !== 'gone' && match(c) && (filt === 'all' || (filt === 'stopped' && c.state !== 'running')));
+    const gone = hideDel ? [] : list.filter((c) => c.state === 'gone' && match(c) && (filt === 'all' || filt === 'gone'));
+    const liveShown = filt === 'gone' ? [] : live;
+    const row = (c) => `<div class="td-row${c.tpl === sel ? ' td-sel' : ''}${c.state === 'gone' ? ' td-gone' : ''}" role="option" tabindex="0" aria-selected="${c.tpl === sel}" data-sel="${esc(c.tpl)}"${c.state === 'gone' ? ` title="${c.template ? 'No container: only its template is left' : 'Deleted: its last settings are kept here'}"` : ''}>
+      ${av(c, c.state === 'stopped' ? 'td-grey' : '')}<span class="td-nm">${esc(c.name)}</span><span class="td-when">${c.last ? esc(dayLabel(dayOf(c.last))) : ''}</span></div>`;
+    const recent = list.filter((c) => c.last && c.last > Date.now() / 1000 - 30 * 86400).length;
+    $('td-list').innerHTML =
+      `<div class="td-row td-all${sel === '*' ? ' td-sel' : ''}" role="option" tabindex="0" aria-selected="${sel === '*'}" data-sel="*">${allIcon}<span class="td-nm">All changes</span>${recent ? `<span class="td-pill td-p-gray" title="Containers changed in the last 30 days">${recent}</span>` : '<span></span>'}</div>` +
+      (gone.length ? `<div class="td-grp">Deleted · ${gone.length}</div>` + gone.map(row).join('') + (liveShown.length ? `<div class="td-divider"></div><div class="td-grp">Containers · ${liveShown.length}</div>` : '') : '') +
+      liveShown.map(row).join('') + (gone.length + liveShown.length ? '' : '<div class="td-empty">No container matches.</div>');
+  }
+  function renderHead() {
+    const n = list.filter((c) => c.state !== 'gone').length;
+    $('td-n').textContent = n;
+    const lastC = list.reduce((a, c) => (c.last && (!a || c.last > a.last) ? c : a), null);
+    $('td-lastc').textContent = lastC ? when(lastC.last) : '—';
+    $('td-lastc-s').textContent = lastC ? 'last change · ' + lastC.name : 'last change';
+    const note = $('td-note');
+    if (info.since) {
+      note.hidden = !(info.installed && info.installed > Date.now() / 1000 - 7 * 86400);
+      note.innerHTML = `History starts on <b>${esc(dayLabel(dayOf(info.since)))}</b>: the oldest Appdata Backup set or Docker Reports snapshot found when Template Deck was installed. Versions from before that can't be recovered.`;
+    }
+  }
+
+  // ---- the backup strip ----
+  function renderBackup() {
+    const bk = $('td-bk'), b = backup;
+    if (!b || !b.installed) { bk.hidden = true; return; }
+    bk.hidden = false;
+    const sq = b.squares.map((s) => `<i class="td-tb ${s.state === 'failed' ? 'td-f' : s.state === 'ok' ? '' : 'td-n'}" data-tip="${esc(dayLabel(s.day))} · ${s.state === 'ok' ? 'ok' + (s.size ? ' · ' + size(s.size) : '') : s.state === 'failed' ? 'failed' + (s.msg ? ' · ' + s.msg.slice(0, 90) : '') : 'no backup recorded'}"></i>`).join('');
+    let line;
+    if (!b.mounted) line = `<b class="td-bad">The backup drive isn't mounted</b> · ${esc(b.destination)}`;
+    else if (b.failedRun) line = `<b class="td-bad">${b.failedRun === 1 ? 'Last night\'s backup failed' : `No good backup for ${b.failedRun} nights`}</b> · ${esc(plain(b.lastMsg) || 'see Details')}`;
+    else line = 'Last night\'s backup went fine';
+    if (b.good) line += ` · last good: ${esc(dayLabel(b.good.day))}${b.good.size ? ', ' + size(b.good.size) : ''}`;
+    bk.innerHTML = `<span class="td-lbl">Appdata backup</span><span class="td-line">${line}</span>
+      <span class="td-r"><span class="td-sq" aria-label="The backup sets kept, one square per night">${sq}</span>
+      <button type="button" class="td-btn td-sm td-tr td-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>`;
+  }
+  // Appdata Backup's own error lines, in fewer words
+  const plain = (m) => !m ? '' : /drive|Destination is unavailable/i.test(m) ? 'the backup drive wasn\'t available'
+    : /tar verification failed/i.test(m) ? `the files of ${(m.match(/appdata\/([^/]+)/) || [])[1] || 'one app'} changed during the backup` : m.length > 90 ? m.slice(0, 90) + '…' : m;
+
+  // ---- the timeline ----
+  const KIND = {
+    change: 'Template changed', first: 'First seen', added: 'Template saved', restored: 'Restored', template_removed: 'Template removed',
+    installed: 'Container installed', removed: 'Container removed', autostart: 'Autostart', autoupdate: 'Auto-update',
+  };
+  const headline = (e) => e.kind === 'autostart' || e.kind === 'autoupdate' ? `${KIND[e.kind]} turned ${e.data.on ? 'on' : 'off'}` : (KIND[e.kind] || e.kind);
+  const val = (s) => s === '' || s == null ? '<span class="td-arr">(empty)</span>' : `<code>${esc(s)}</code>`;
+  const or = (s, cls) => s === '' || s == null ? '<span class="td-arr">(empty)</span>' : `<span class="${cls}">${esc(s)}</span>`;
+  const changeList = (cs) => !cs || !cs.length ? '' : '<ul class="td-ch">' + cs.map((c) => {
+    const what = c.what ? `<code>${esc(c.what)}</code> ` : '';
+    const body = c.kind === 'add' ? `${what}<span class="td-arr">→</span>${or(c.new, 'td-new')}`
+      : c.kind === 'remove' ? `<span class="td-old">${c.what ? esc(c.what) + ' → ' : ''}${esc(c.old)}</span>`
+      : `${what}${or(c.old, 'td-old')}<span class="td-arr">→</span>${or(c.new, 'td-new')}`;
+    return `<li><span class="td-pill td-p-blue">${esc(c.label)}</span><span class="td-what">${body}</span></li>`;
+  }).join('') + '</ul>';
+  const newest = {};   // tpl -> newest version id (no Restore button on what is already the template)
+  function evButtons(e) {
+    if (!e.version) return '';
+    const isNow = newest[e.tpl.toLowerCase()] === e.version;
+    return `<div class="td-btns">
+      <button type="button" class="td-btn td-sm td-tl" data-act="view" data-v="${e.version}" data-tip="Shows the whole template as it was after this: ports, paths, variables and extra parameters.">View this version</button>
+      ${isNow ? '' : `<button type="button" class="td-btn td-sm" data-act="cmp" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-tip="Shows this version and today's side by side, with the differences highlighted.">Compare with today</button>`}
+      <a class="td-btn td-sm" href="${API}?a=xml&amp;id=${e.version}" download data-tip="Saves this version as an .xml file.">Download .xml</a>
+      ${e.kind === 'restored' && e.prev ? `<button type="button" class="td-btn td-sm" data-act="undo" data-ev="${e.id}" data-tpl="${esc(e.tpl)}" data-tip="Puts back the version from before this restore. It shows up here as another entry.">Undo restore</button>` : ''}
+      ${isNow ? '' : `<button type="button" class="td-btn td-sm" data-act="restore" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-ts="${e.ts}" data-tip="Makes this the template again (today's is saved first), then opens unRAID's edit page for you to apply it.">Restore this version</button>`}
+    </div>`;
+  }
+  function evBody(e, all) {
+    const who = all ? `<button type="button" class="td-who" data-sel="${esc(e.tpl)}">${av(e.tpl)}${esc(e.name)}</button>` : '';
+    let body = '';
+    if (e.kind === 'restored') body += `<div class="td-restored">↺ ${e.data.undo ? 'Undid a restore: back to' : 'Back to'} the version of ${esc(dayLabel(dayOf(e.data.to)))}, ${esc(hm(e.data.to))}.</div>`;
+    body += changeList(e.data.changes);
+    if (e.kind === 'change' && (!e.data.changes || !e.data.changes.length)) body += '<div class="td-notep">Only details that don\'t affect the container changed.</div>';
+    if (e.data.note) body += `<div class="td-notep">${esc(e.data.note)}</div>`;
+    return `<div class="td-top"><span class="td-t">${hm(e.ts)}</span>${who}<span class="td-h">${esc(headline(e))}</span></div>${body}${evButtons(e)}`;
+  }
+  function renderTimeline() {
+    const all = sel === '*';
+    const c = all ? null : byKey()[sel.toLowerCase()];
+    Object.keys(newest).forEach((k) => delete newest[k]);
+    events.forEach((e) => { const k = e.tpl.toLowerCase(); if (e.version && !(k in newest)) newest[k] = e.version; });
+    // group by day; in All changes the many "first seen" of one day become one entry
+    const groups = [];
+    events.forEach((e) => { const d = dayOf(e.ts); let g = groups[groups.length - 1]; if (!g || g.day !== d) groups.push(g = { day: d, evs: [] }); g.evs.push(e); });
+    const installedDay = info.installed ? dayOf(info.installed) : null;
+    const otherNames = (d) => { const x = days.find((y) => y.day === d); return x ? x.names.filter((n) => !c || n.toLowerCase() !== c.name.toLowerCase()) : []; };
+    let html = '';
+    groups.forEach((g) => {
+      const real = g.evs.filter((e) => e.kind !== 'first');
+      const firsts = g.evs.filter((e) => e.kind === 'first');
+      html += `<li data-day="${g.day}"><div class="td-dh"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>`;
+      if (installedDay && g.day >= installedDay) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false">▸ <b>Containers on this day</b></button><div class="td-inner"></div></div>`;
+      real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
+      if (firsts.length && all) {
+        html += `<div class="td-ev"><div class="td-top"><span class="td-t">${hm(firsts[0].ts)}</span><span class="td-h">History starts · ${plural(firsts.length, 'template')}</span></div>
+          <div class="td-notep">${esc(firsts[0].data.note || '')}</div>
+          <div class="td-acc"><button type="button" aria-expanded="false">▸ <b>Show them</b></button><div class="td-inner"><div class="td-icons-day">${firsts.map((e) => `<button type="button" class="td-who" data-sel="${esc(e.tpl)}" data-tip="${esc(e.name)}">${av(e.tpl)}</button>`).join('')}</div></div></div></div>`;
+      } else firsts.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
+      if (!all && otherNames(g.day).length) html += `<div class="td-acc" data-also="${g.day}"><button type="button" aria-expanded="false">▸ Also changed this day: <b>${esc(otherNames(g.day).join(', '))}</b></button><div class="td-inner"></div></div>`;
+      html += '</li>';
+    });
+    if (more) html += `<li class="td-more"><button type="button" class="td-btn td-sm" data-act="more">Show older</button></li>`;
+    if (!groups.length) html = '<li><div class="td-empty">Nothing recorded yet.</div></li>';
+
+    const head = all
+      ? `<div class="td-thead"><span class="td-av td-lg">${allIcon.replace('<span class="td-av">', '').replace('</span>', '')}</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
+      : `<div class="td-thead">${av(c || sel, 'td-lg' + (c && c.state !== 'running' ? ' td-grey' : ''))}<div class="td-grow"><h3 class="td-c">${esc(c ? c.name : sel)}</h3><div class="td-meta">${state(c)}</div></div>
+          <div class="td-btns">${c && c.state !== 'gone' ? `<a class="td-btn td-tr" href="/Docker/UpdateContainer?xmlTemplate=edit:${encodeURIComponent('/boot/config/plugins/dockerMan/templates-user/my-' + c.tpl + '.xml')}" data-tip="Opens unRAID's own edit page for this container.">Edit in unRAID</a>` : ''}</div></div>`;
+    $('td-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="td-tline" id="td-tline">${html}</ol>`;
+  }
+  const state = (c) => !c ? '' : c.state === 'running' ? '<span class="td-pill td-p-ok">running</span>' : c.state === 'stopped' ? '<span class="td-pill td-p-gray">stopped</span>'
+    : c.template ? '<span class="td-pill td-p-warn">no container · template only</span>' : '<span class="td-pill td-p-bad">deleted</span>';
+
+  // the date strip: days with changes, newest first, one year at a time
+  function strip() {
+    const ds = days.filter((d) => d.n > 0 || d.first > 0);
+    if (!ds.length) return '';
+    const years = [...new Set(ds.map((d) => d.day.slice(0, 4)))];
+    if (!year || !years.includes(year)) year = years[0];
+    const shown = ds.filter((d) => d.day.startsWith(year));
+    let lastM = '', h = '';
+    shown.forEach((d) => {
+      const m = MON[Number(d.day.slice(5, 7)) - 1];
+      if (m !== lastM) { h += `<span class="td-m">${m}</span>`; lastM = m; }
+      const tip = `${dayLabel(d.day)} · ${d.names.length ? d.names.join(', ') : ''}${d.first ? (d.names.length ? ' · ' : '') + 'history starts (' + plural(d.first, 'template') + ')' : ''}`;
+      h += `<button type="button" class="td-day td-tb" data-day="${d.day}" data-tip="${esc(tip)}">${Number(d.day.slice(8))}${d.n > 1 ? `<sup>${d.n}</sup>` : ''}</button>`;
+    });
+    return `<div class="td-stripw">${years.length > 1 ? `<select class="td-year" id="td-year" aria-label="Year">${years.map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select>` : ''}<div class="td-strip" aria-label="Days with changes">${h}</div></div>`;
+  }
+
+  async function loadEvents(reset) {
+    if (loading) return;
+    loading = true;
+    try {
+      const before = !reset && events.length ? events[events.length - 1].ts : '';
+      const j = await get(`a=events&tpl=${encodeURIComponent(sel)}${before ? '&before=' + before : ''}`);
+      events = reset ? j.events : events.concat(j.events);
+      more = j.more;
+    } catch (e) { toast(e.message); }
+    loading = false;
+  }
+  async function jumpTo(day) {
+    while (!events.some((e) => dayOf(e.ts) <= day) && more) await loadEvents(false);
+    renderTimeline();
+    const li = root.querySelector(`#td-tline > li[data-day="${day}"]`) || [...root.querySelectorAll('#td-tline > li[data-day]')].find((x) => x.dataset.day <= day);
+    root.querySelectorAll('.td-day').forEach((b) => b.classList.toggle('td-on', b.dataset.day === day));
+    if (li) li.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  async function select(tpl) {
+    sel = tpl;
+    renderList();
+    $('td-tlp').innerHTML = '<div class="td-empty">Loading…</div>';
+    await loadEvents(true);
+    renderTimeline();
+  }
+
+  // ---- windows ----
+  const shade = $('td-shade'), win = $('td-win');
+  let lastFocus = null;
+  function openWin(html, wide) { lastFocus = document.activeElement; win.className = 'td-win' + (wide ? ' td-wide' : ''); win.innerHTML = html; shade.hidden = false; (win.querySelector('.td-go,.td-bad,.td-btn') || win).focus(); }
+  function closeWin() { shade.hidden = true; win.innerHTML = ''; if (lastFocus) lastFocus.focus(); }
+  function toast(t) { const d = document.createElement('div'); d.className = 'td-toast'; d.setAttribute('role', 'status'); d.textContent = t; root.append(d); setTimeout(() => d.remove(), 3200); }
+  const SECTIONS = [['Port', 'Ports'], ['Path', 'Paths'], ['Variable', 'Variables'], ['Label', 'Labels'], ['Device', 'Devices']];
+  async function viewWin(id) {
+    const v = await get('a=version&id=' + id);
+    const n = v.norm, c = Object.values(n.config);
+    const F = { Repository: 'Image', Network: 'Network', MyIP: 'Fixed IP', WebUI: 'WebUI', Privileged: 'Privileged', ExtraParams: 'Extra parameters', PostArgs: 'Post arguments', CPUset: 'CPU pinning', Shell: 'Console shell', ExtraNetworks: 'Extra networks' };
+    const gen = Object.entries(F).filter(([k]) => n.fields[k]).map(([k, l]) => `<tr><td>${l}</td><td><code>${esc(n.fields[k])}</code></td></tr>`).join('');
+    const sec = SECTIONS.map(([t, l]) => { const rows = c.filter((x) => x.type === t); return rows.length ? `<div class="td-secl">${l}</div><table class="td-kv">` + rows.map((x) => `<tr><td>${esc(x.name || x.target)}${x.target && x.name && x.name !== x.target ? `<br><code>${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="td-arr">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>' : ''; }).join('');
+    openWin(`<h4 id="td-wh">${esc(n.name || v.tpl)} <span style="color:var(--td-muted);font-weight:500">· ${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</span></h4>
+      <div class="td-sub">Read only: the template as it was, the way unRAID's edit page lists it. Hidden values (passwords, keys) stay hidden.</div>
+      <div class="td-secl">General</div><table class="td-kv">${gen}</table>${sec}
+      <div class="td-wbtns"><a class="td-btn" href="${API}?a=xml&amp;id=${v.id}" download>Download .xml</a><button type="button" class="td-btn" data-close>Close</button></div>`, false);
+  }
+  async function cmpWin(id, tpl, against) {
+    const [vs, cmp] = await Promise.all([get('a=versions&tpl=' + encodeURIComponent(tpl)), get(`a=compare&x=${id}&y=${against || 'now'}`)]);
+    const opt = (sel, nowOpt) => (nowOpt ? `<option value="now"${sel === 'now' ? ' selected' : ''}>Today (current)</option>` : '') + vs.versions.map((v) => `<option value="${v.id}"${String(v.id) === String(sel) ? ' selected' : ''}>${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</option>`).join('');
+    const only = win.dataset.only !== 'no';
+    const rows = cmp.rows.filter((r) => r[3] || !only);
+    openWin(`<h4 id="td-wh">${esc(byKey()[tpl.toLowerCase()]?.name || tpl)}: compare</h4><div class="td-sub">Rows that differ are highlighted. Pick any two versions.</div>
+      <div class="td-btns" style="margin-bottom:8px;align-items:center"><select class="td-dd" id="td-cx" aria-label="Left version">${opt(id)}</select><span style="color:var(--td-muted)">vs</span><select class="td-dd" id="td-cy" aria-label="Right version">${opt(against || 'now', true)}</select></div>
+      <div style="overflow-x:auto"><table class="td-kv td-cmp"><tr><th>Setting</th><th>${esc(dayLabel(dayOf(cmp.x.ts)))}</th><th>${against && against !== 'now' ? esc(dayLabel(dayOf(cmp.y.ts))) : 'Today'}</th></tr>
+      ${rows.length ? rows.map((r) => `<tr class="${r[3] ? 'td-d' : ''}"><td>${esc(r[0])}</td><td>${r[1] == null ? '<span class="td-arr">(none)</span>' : val(r[1])}</td><td>${r[2] == null ? '<span class="td-arr">(none)</span>' : val(r[2])}</td></tr>`).join('') : '<tr><td colspan="3">These two versions are the same.</td></tr>'}</table></div>
+      <div class="td-wbtns"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-right:auto"><input type="checkbox" id="td-only"${only ? ' checked' : ''}> Only show differences</label><button type="button" class="td-btn" data-close>Close</button></div>`, true);
+    win.dataset.cmp = JSON.stringify([tpl]);
+    const re = () => cmpWin($('td-cx').value, tpl, $('td-cy').value);
+    $('td-cx').onchange = re; $('td-cy').onchange = re;
+    $('td-only').onchange = (e) => { win.dataset.only = e.target.checked ? 'yes' : 'no'; re(); };
+  }
+  function restoreWin(id, tpl, ts) {
+    const name = byKey()[tpl.toLowerCase()]?.name || tpl;
+    const live = byKey()[tpl.toLowerCase()]?.state;
+    openWin(`<h4 id="td-wh">Restore <span class="td-fn">${esc(name)}</span> to the ${esc(dayLabel(dayOf(ts)))}, ${hm(ts)} version?</h4>
+      <p>Today's template is saved first, so this shows up in the history with an <b>Undo restore</b> button.</p>
+      <ol class="td-steps"><li>Saves today's template in Template Deck.</li><li>Puts the ${esc(dayLabel(dayOf(ts)))} version in place on the flash drive.</li><li>Opens unRAID's edit page for ${esc(name)}: <b>you</b> click Apply to recreate the container.</li></ol>
+      ${live === 'running' || live === 'stopped' ? `<p class="td-warnline">${esc(name)} keeps running unchanged until you click Apply there.</p>` : '<p class="td-warnline">There is no container right now: Apply on the edit page creates it.</p>'}
+      <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-go" data-do="restore" data-v="${id}">Restore and open Edit</button></div>`);
+  }
+  function undoWin(ev, tpl) {
+    const name = byKey()[tpl.toLowerCase()]?.name || tpl;
+    openWin(`<h4 id="td-wh">Undo the restore of <span class="td-fn">${esc(name)}</span>?</h4>
+      <p>The template goes back to the version it had just before the restore. This is recorded in the history too.</p>
+      <p class="td-warnline">Then open unRAID's edit page and click Apply for the container to use it.</p>
+      <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-go" data-do="undo" data-ev="${ev}">Undo and open Edit</button></div>`);
+  }
+  async function doRestore(fields) {
+    win.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    try {
+      const j = await post(fields);
+      closeWin();
+      toast(j.same ? 'That version is already the template. Opening the edit page…' : 'Restored. Opening unRAID\'s edit page…');
+      await refresh();
+      setTimeout(() => { location.href = j.edit; }, 900);
+    } catch (e) { closeWin(); toast(e.message); }
+  }
+  function backupWin() {
+    const b = backup;
+    if (!b) return;
+    const maxB = b.biggest.length ? b.biggest[0][1] : 1;
+    const logs = (b.log || []).map((l) => `<span class="${l.includes('[❌]') ? 'td-e' : l.includes('[⚠️]') ? 'td-w' : ''}">${esc(l)}</span>`).join('\n');
+    const sets = b.sets.map((s) => `<tr><td>${esc(dayLabel(s.day))}</td><td>${s.ok ? '<span class="td-pill td-p-ok">ok</span>' : '<span class="td-pill td-p-bad">failed</span>'}</td><td>${size(s.size)}</td></tr>`).join('');
+    openWin(`<h4 id="td-wh">Appdata backup</h4><div class="td-sub">From the Appdata Backup plugin. Read only: Template Deck never changes its settings or backups.</div>
+      ${b.good ? `<p>Last good backup: <b>${esc(dayLabel(b.good.day))}</b>${b.good.size ? ', ' + size(b.good.size) : ''}${b.good.duration ? ', took ' + dur(b.good.duration) : ''}. ${b.apps} apps in the newest set.</p>` : '<p>No good backup found.</p>'}
+      ${b.failedRun ? `<p class="td-warnline">${b.failedRun === 1 ? 'Last night failed' : b.failedRun + ' nights in a row failed'}. Last night: ${esc(plain(b.lastMsg))}.</p>${b.lastMsg ? `<p style="font-size:12px;color:var(--td-muted)">${esc(b.lastMsg)}</p>` : ''}` : ''}
+      ${b.biggest.length ? `<div class="td-secl">Biggest in the newest set</div><ul class="td-bars">${b.biggest.map(([n, s]) => `<li><span>${esc(n)}</span><span class="td-bar"><i style="width:${Math.max(3, Math.round(s / maxB * 100))}%"></i></span><span class="td-num">${size(s)}</span></li>`).join('')}</ul>` : ''}
+      <div class="td-secl">Sets on ${esc(b.destination)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</div>
+      <table class="td-kv"><tr><th>Night</th><th>Result</th><th>Size</th></tr>${sets}</table>
+      <p style="font-size:12.5px;color:var(--td-muted);margin-top:6px">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days. It skips that clean-up after a run with errors.</p>
+      ${logs ? `<div class="td-secl">Last run's log</div><pre class="td-log">${logs}</pre>` : ''}
+      <div class="td-wbtns"><a class="td-btn" href="/Settings/AB.Main" data-tip="Opens the Appdata Backup plugin's own page.">Open Appdata Backup</a><button type="button" class="td-btn" data-close>Close</button></div>`, true);
+  }
+
+  // ---- loading ----
+  async function refresh() {
+    try {
+      const [l, d, b] = await Promise.all([get('a=list'), get('a=days'), get('a=backup')]);
+      list = l.containers; info = l; days = d.days; backup = b;
+      renderHead(); renderList(); renderBackup();
+      await loadEvents(true);
+      renderTimeline();
+    } catch (e) { $('td-tlp').innerHTML = `<div class="td-empty">${esc(e.message)}</div>`; }
+  }
+
+  // ---- clicks ----
+  root.addEventListener('click', async (e) => {
+    const t = e.target;
+    if (t === shade || t.closest('[data-close]')) { closeWin(); return; }
+    const s = t.closest('[data-sel]');
+    if (s && !t.closest('.td-win')) { select(s.dataset.sel); return; }
+    if (s && t.closest('.td-win')) { closeWin(); select(s.dataset.sel); return; }
+    const day = t.closest('.td-day');
+    if (day) { jumpTo(day.dataset.day); return; }
+    const acc = t.closest('.td-acc > button');
+    if (acc) {
+      const a = acc.parentElement, open = a.classList.toggle('td-open');
+      acc.setAttribute('aria-expanded', open);
+      acc.innerHTML = acc.innerHTML.replace(/^[▸▾]/, open ? '▾' : '▸');
+      const inner = a.querySelector('.td-inner');
+      if (open && a.dataset.dayctr && !inner.dataset.done) {
+        inner.dataset.done = 1; inner.textContent = 'Loading…';
+        const j = await get('a=dayctr&day=' + a.dataset.dayctr).catch(() => ({ containers: [] }));
+        inner.innerHTML = j.containers.length ? `<div class="td-notep" style="margin-top:0">${plural(j.containers.length, 'container')} · ${j.containers.filter((x) => x.state === 'running').length} running</div><div class="td-icons-day">${j.containers.map((x) => `<button type="button" class="td-who" data-sel="${esc(x.tpl)}" data-tip="${esc(x.name)}${x.state === 'running' ? '' : ' · stopped'}">${av(x.tpl, x.state === 'running' ? '' : 'td-grey')}</button>`).join('')}</div>` : 'Not recorded for this day.';
+      }
+      if (open && a.dataset.also && !inner.dataset.done) {
+        inner.dataset.done = 1; inner.textContent = 'Loading…';
+        const j = await get('a=events&day=' + a.dataset.also).catch(() => ({ events: [] }));
+        const others = j.events.filter((x) => x.tpl.toLowerCase() !== sel.toLowerCase());
+        inner.innerHTML = others.map((x) => `<div style="margin-bottom:8px">${evBody(x, true).replace(/<div class="td-btns">[\s\S]*<\/div>\s*$/, '')}</div>`).join('') || 'Nothing else changed.';
+      }
+      return;
+    }
+    const b = t.closest('[data-act],[data-do]');
+    if (!b) return;
+    try {
+      if (b.dataset.do === 'restore') doRestore({ action: 'restore', id: b.dataset.v });
+      else if (b.dataset.do === 'undo') doRestore({ action: 'undo', event: b.dataset.ev });
+      else if (b.dataset.act === 'view') await viewWin(b.dataset.v);
+      else if (b.dataset.act === 'cmp') { win.dataset.only = 'yes'; await cmpWin(b.dataset.v, b.dataset.tpl); }
+      else if (b.dataset.act === 'restore') restoreWin(b.dataset.v, b.dataset.tpl, Number(b.dataset.ts));
+      else if (b.dataset.act === 'undo') undoWin(b.dataset.ev, b.dataset.tpl);
+      else if (b.dataset.act === 'bkdetails') backupWin();
+      else if (b.dataset.act === 'more') { await loadEvents(false); renderTimeline(); }
+    } catch (err) { toast(err.message); }
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !shade.hidden) { e.preventDefault(); closeWin(); return; }
+    const r = e.target.closest('.td-row');
+    if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(r.dataset.sel); }
+  });
+  root.addEventListener('change', (e) => { if (e.target.id === 'td-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
+  $('td-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); });
+  $('td-hidedel').addEventListener('change', (e) => {
+    hideDel = e.target.checked; $('td-chipgone').disabled = hideDel;
+    if (hideDel && filt === 'gone') filt = 'all';
+    root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x.dataset.f === filt));
+    renderList();
+  });
+  root.querySelectorAll('.td-chip').forEach((c) => c.addEventListener('click', () => { if (c.disabled) return; filt = c.dataset.f; root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x === c)); renderList(); }));
+  $('td-check').addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Checking…';
+    try { await post({ action: 'check' }); await refresh(); toast('Checked.'); } catch (err) { toast(err.message); }
+    b.disabled = false; b.textContent = 'Check now';
+  });
+  // a save made elsewhere shows up here without reloading the page
+  setInterval(async () => {
+    if (document.hidden || !shade.hidden) return;
+    try { const l = await get('a=list'); if (l.lastcheck !== info.lastcheck || l.containers.length !== list.length) { const keep = $('td-tline')?.scrollTop; await refresh(); if ($('td-tline') && keep) $('td-tline').scrollTop = keep; } } catch (e) { /* next time */ }
+  }, 60000);
+
+  refresh();
+})();

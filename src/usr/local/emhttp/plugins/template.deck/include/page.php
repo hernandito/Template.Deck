@@ -1,0 +1,41 @@
+<?
+/* Template Deck: the page. Drawn only inside the webGUI (TemplateDeck.page); the data comes from
+ * include/api.php and is drawn by template-deck.js. */
+if (!isset($display)) return;
+$tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 'light';
+?>
+<style>#td { visibility: hidden; }</style>
+<link type="text/css" rel="stylesheet" href="<?autov('/plugins/template.deck/template-deck.css')?>">
+
+<div id="td" class="td-<?=$tdTheme?>">
+  <header class="td-head">
+    <span class="td-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
+    <h1>Template Deck</h1>
+    <span class="td-grow"></span>
+    <div class="td-stat"><b id="td-n">—</b><span>containers</span></div>
+    <div class="td-stat"><b id="td-lastc">—</b><span id="td-lastc-s">last change</span></div>
+    <button type="button" class="td-btn td-tr" id="td-check" data-tip="Looks for template changes now. Saves are also picked up automatically within seconds.">Check now</button>
+  </header>
+  <div class="td-note" id="td-note" hidden></div>
+
+  <div class="td-body">
+    <aside class="td-panel td-side" aria-label="Containers">
+      <input id="td-q" class="td-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off">
+      <label class="td-hide"><input type="checkbox" id="td-hidedel" checked> Hide deleted</label>
+      <div class="td-chips" role="group" aria-label="Show">
+        <button type="button" class="td-chip td-on td-tl" data-f="all" data-tip="Every container (deleted ones too, when Hide deleted is off).">All</button>
+        <button type="button" class="td-chip" data-f="stopped" data-tip="Only containers that aren't running right now.">Stopped</button>
+        <button type="button" class="td-chip td-tr" data-f="gone" id="td-chipgone" disabled data-tip="Only deleted containers and templates with no container. Turn off Hide deleted first.">Deleted</button>
+      </div>
+      <div class="td-list" id="td-list" role="listbox" aria-label="Containers"></div>
+    </aside>
+
+    <main class="td-right">
+      <section class="td-panel td-bk" id="td-bk" hidden></section>
+      <section class="td-panel td-tlp" id="td-tlp" aria-live="polite"><div class="td-empty">Loading…</div></section>
+    </main>
+  </div>
+  <div class="td-shade" id="td-shade" hidden><div class="td-win" id="td-win" role="dialog" aria-modal="true" aria-labelledby="td-wh"></div></div>
+</div>
+
+<script src="<?autov('/plugins/template.deck/template-deck.js')?>"></script>

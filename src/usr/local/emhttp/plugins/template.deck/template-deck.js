@@ -46,7 +46,9 @@
     const name = typeof c === 'string' ? c : c.name;
     const it = typeof c === 'string' ? byKey()[c.toLowerCase()] : c;
     const letter = esc((name || '?')[0].toUpperCase());
-    if (it && it.icon) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(it.tpl)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
+    // a name the side list doesn't know (e.g. an app whose folder is left over) still gets its icon if one is kept
+    const key = it ? (it.icon ? it.tpl : null) : (typeof c === 'string' ? c : null);
+    if (key) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(key)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
     return `<span class="td-av ${cls}">${letter}</span>`;
   };
   // All changes: a soft tile with an asterisk ("everything")
@@ -415,7 +417,7 @@
     const u = checks.unused.find((x) => x.tpl === tpl);
     if (!u) { $('td-tpick').innerHTML = ''; return; }
     const b = (attr, text, tip, cls = '') => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn td-sm ${cls}" ${attr}>${text}</button></span>`;
-    $('td-tpick').innerHTML = `<div class="td-pt">${av(u.tpl, 'td-lg td-grey')}<div><b>${esc(u.name)}</b><span style="font-size:12px;color:var(--td-muted)">${u.archived ? 'archived · kept only in Template Deck' : 'in Add Container\'s list'} · ${esc(u.file)}</span></div></div>
+    $('td-tpick').innerHTML = `<div class="td-pt">${av(u.tpl, 'td-lg')}<div><b>${esc(u.name)}</b><span style="font-size:12px;color:var(--td-muted)">${u.archived ? 'archived · kept only in Template Deck' : 'in Add Container\'s list'} · ${esc(u.file)}</span></div></div>
       ${u.overview ? `<div style="font-size:12.5px">${esc(u.overview)}</div>` : ''}
       <dl><dt>Image</dt><dd><code>${esc(u.image)}</code></dd><dt>Last running</dt><dd>${u.lastSeen ? esc(dayLabel(u.lastSeen)) : 'not since Template Deck was installed'}</dd><dt>Its folder</dt><dd>${u.folder ? `appdata/${esc(u.folder)} <span style="color:var(--td-muted)">(see Cleanup Appdata)</span>` : 'none left'}</dd></dl>
       <div class="td-btns">${u.archived
@@ -434,7 +436,7 @@
     const d = await get('a=folder&name=' + encodeURIComponent(name)).catch((e) => ({ error: e.message }));
     if (d.error) { $('td-apick').innerHTML = `<div class="td-notep">${esc(d.error)}</div>`; return; }
     const why = d.kind === 'stale' ? `Mapped by <b>${esc(d.app)}</b>, which is no longer installed.` : 'Nothing points at it: no container, plugin or script.';
-    $('td-apick').innerHTML = `<div class="td-pt"><span class="td-av td-lg" style="background:var(--td-dark)">⌂</span><div><b>${esc(d.name)}</b><span style="font-size:12px;color:var(--td-muted)">${esc(info.appdata || '/mnt/user/appdata')}/${esc(d.name)}</span></div></div>
+    $('td-apick').innerHTML = `<div class="td-pt">${av(d.app || d.name, 'td-lg')}<div><b>${esc(d.name)}</b><span style="font-size:12px;color:var(--td-muted)">${esc(info.appdata || '/mnt/user/appdata')}/${esc(d.name)}</span></div></div>
       <div style="font-size:12.5px">${why}</div><dl><dt>Size</dt><dd>${size(d.bytes)} · ${d.files.toLocaleString()} files</dd><dt>Last changed</dt><dd>${d.changed ? esc(dayLabel(dayOf(d.changed))) : '—'}</dd></dl>
       <div class="td-btns"><span data-tip="Hides this folder from the list. Nothing is deleted."><button type="button" class="td-btn td-sm" data-act="keepf" data-n="${esc(d.name)}">Keep it</button></span>
         <span data-tip="Opens a warning window first. Deleting can't be undone."><button type="button" class="td-btn td-sm" data-act="delf" data-n="${esc(d.name)}">Delete…</button></span></div>`;

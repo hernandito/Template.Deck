@@ -11,7 +11,7 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
 <div id="td" class="td-<?=$tdTheme?>">
   <div class="td-body">
     <header class="td-head">
-      <span class="td-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
+      <img class="td-logo" src="<?autov('/plugins/template.deck/templatedeck-logo.png')?>" alt="" aria-hidden="true">
       <h1>Template Deck</h1>
     </header>
 

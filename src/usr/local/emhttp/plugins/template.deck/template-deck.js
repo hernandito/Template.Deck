@@ -49,7 +49,9 @@
     if (it && it.icon) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(it.tpl)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
     return `<span class="td-av ${cls}">${letter}</span>`;
   };
-  const allIcon = '<span class="td-av">★</span>';
+  // All changes: a soft tile with a history clock (the plugin's own symbol)
+  const allSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
+  const allIcon = `<span class="td-av td-allic">${allSvg}</span>`;
 
   // ---- side menu ----
   function renderList() {
@@ -181,7 +183,7 @@
     if (!groups.length) html = '<li><div class="td-empty">Nothing recorded yet.</div></li>';
 
     const head = all
-      ? `<div class="td-thead"><span class="td-av td-lg">★</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
+      ? `<div class="td-thead"><span class="td-av td-lg td-allic">${allSvg}</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
       : `<div class="td-thead">${av(c || sel, 'td-lg' + (c && c.state !== 'running' ? ' td-grey' : ''))}<div class="td-grow"><h3 class="td-c">${esc(c ? c.name : sel)}</h3><div class="td-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
           <div class="td-btns">${c && c.state !== 'gone' ? `<button type="button" class="td-btn td-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}</div></div>`;
     $('td-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="td-tline" id="td-tline">${html}</ol>`;

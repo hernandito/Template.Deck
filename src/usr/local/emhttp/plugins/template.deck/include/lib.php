@@ -60,6 +60,12 @@ function td_db() {
     CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS archive (tpl TEXT PRIMARY KEY, ts INTEGER NOT NULL, xml BLOB NOT NULL);
   ');
+  // icons: where each came from ('local' = unRAID's own copy, else the template's Icon address) and its type
+  $cols = [];
+  $r = $db->query('PRAGMA table_info(icons)');
+  while ($c = $r->fetchArray(SQLITE3_ASSOC)) $cols[$c['name']] = true;
+  if (!isset($cols['src'])) $db->exec('ALTER TABLE icons ADD COLUMN src TEXT');
+  if (!isset($cols['mime'])) $db->exec('ALTER TABLE icons ADD COLUMN mime TEXT');
   return $db;
 }
 

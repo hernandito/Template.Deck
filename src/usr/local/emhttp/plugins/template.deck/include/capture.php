@@ -105,7 +105,11 @@ function td_health($now) {
   td_set_meta('health', $h);
 }
 
-// Each container's icon, from unRAID's own local copy; kept so removed containers still show it.
+// --- icons ------------------------------------------------------------------------------------
+// Every container's and template's icon is kept in the database (appdata), so it shows instantly and
+// survives the app being removed. Installed containers: unRAID's own local copy, which always wins.
+// Everything else: the image the template's Icon address points at, downloaded once, and again only
+// when the template names a different address.
 function td_icons($names, $now) {
   $db = td_db();
   foreach ($names as $n) {
@@ -115,54 +119,81 @@ function td_icons($names, $now) {
     if ($png === false) continue;
     $h = md5($png);
     if ($db->querySingle('SELECT hash FROM icons WHERE tpl = ' . td_q($n)) === $h) continue;
-    $st = $db->prepare('INSERT INTO icons (tpl, hash, png, ts) VALUES (:t, :h, :p, :ts) ON CONFLICT(tpl) DO UPDATE SET hash = excluded.hash, png = excluded.png, ts = excluded.ts');
-    $st->bindValue(':t', $n); $st->bindValue(':h', $h); $st->bindValue(':p', $png, SQLITE3_BLOB); $st->bindValue(':ts', $now, SQLITE3_INTEGER);
-    $st->execute();
+    td_icon_put($n, $png, 'image/png', 'local', $now);
   }
 }
 
-// Templates with no container have no local icon, so fetch the one their template names (its Icon
-// address) once, and keep it. A few per check, a short timeout, images only, at most 1 MB; an address
-// that fails is tried again a day later, or as soon as the template names a different one.
+function td_icon_put($tpl, $data, $mime, $src, $now) {
+  $st = td_db()->prepare('INSERT INTO icons (tpl, hash, png, ts, src, mime) VALUES (:t, :h, :p, :ts, :s, :m)
+    ON CONFLICT(tpl) DO UPDATE SET hash = excluded.hash, png = excluded.png, ts = excluded.ts, src = excluded.src, mime = excluded.mime');
+  $st->bindValue(':t', $tpl); $st->bindValue(':h', md5($data)); $st->bindValue(':p', $data, SQLITE3_BLOB);
+  $st->bindValue(':ts', $now, SQLITE3_INTEGER); $st->bindValue(':s', $src); $st->bindValue(':m', $mime);
+  $st->execute();
+}
+
+// Turns a downloaded file into something safe to store: PNG/JPEG/GIF/WebP (and ICO files that hold a
+// PNG) become a PNG of at most 128 px; SVG is kept as it is (it is only ever shown as an image).
+function td_icon_clean($buf) {
+  if (strncmp($buf, "\0\0\1\0", 4) === 0 && ($p = strpos($buf, "\x89PNG")) !== false) $buf = substr($buf, $p);
+  $head = ltrim(substr($buf, 0, 512));
+  if (stripos($head, '<svg') !== false || (str_starts_with($head, '<?xml') && stripos(substr($buf, 0, 4096), '<svg') !== false))
+    return strlen($buf) <= 262144 ? [$buf, 'image/svg+xml'] : null;
+  if (!@getimagesizefromstring($buf) || !($im = @imagecreatefromstring($buf))) return null;
+  $w = imagesx($im); $h = imagesy($im); $k = min(1, 128 / max($w, $h));
+  $out = imagecreatetruecolor(max(1, (int)round($w * $k)), max(1, (int)round($h * $k)));
+  imagealphablending($out, false); imagesavealpha($out, true);
+  imagefill($out, 0, 0, imagecolorallocatealpha($out, 0, 0, 0, 127));
+  imagecopyresampled($out, $im, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
+  ob_start(); imagepng($out); return [ob_get_clean(), 'image/png'];
+}
+
+// All the icons still missing (or whose address changed), downloaded side by side: a few seconds in all.
+// An address that fails is tried again a day later, or as soon as the template names a different one.
 function td_icon_urls($now) {
-  $db = td_db();
-  $have = [];
-  foreach (td_rows('SELECT lower(tpl) AS t FROM icons') as $r) $have[$r['t']] = true;
+  $have = [];   // lower-case name => where its icon came from
+  foreach (td_rows('SELECT tpl, src FROM icons') as $r) {
+    $k = strtolower($r['tpl']);
+    if (!isset($have[$k]) || $r['src'] === null || $r['src'] === 'local') $have[$k] = $r['src'] ?? 'local';
+  }
   $tried = td_meta('icon_tries', []);
-  $done = 0;
+  $want = [];
   foreach (td_rows('SELECT DISTINCT tpl FROM versions') as $r) {
     $tpl = $r['tpl'];
-    if (isset($have[strtolower($tpl)]) || $done >= 8) continue;
+    $src = $have[strtolower($tpl)] ?? null;
+    if ($src === 'local') continue;
     $v = td_last_version($tpl);
     if (!$v || !preg_match('#<Icon>\s*([^<\s]+)\s*</Icon>#i', $v['xml'], $m)) continue;
     $url = html_entity_decode($m[1], ENT_QUOTES | ENT_XML1);
-    if (!preg_match('#^https?://#i', $url)) continue;
+    if (!preg_match('#^https?://#i', $url) || $src === $url) continue;
     if (isset($tried[$tpl]) && $tried[$tpl]['url'] === $url && $tried[$tpl]['ts'] > $now - 86400) continue;
-    $done++;
-    $tried[$tpl] = ['url' => $url, 'ts' => $now];
+    $want[$tpl] = $url;
+    if (count($want) >= 60) break;
+  }
+  if (!$want) return;
+  $mh = curl_multi_init();
+  $hs = []; $bufs = [];
+  foreach ($want as $tpl => $url) {
     $ch = curl_init($url);
-    $buf = '';
-    curl_setopt_array($ch, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 8,
+    $bufs[$tpl] = '';
+    curl_setopt_array($ch, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15,
       CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Template Deck (unRAID plugin)',
-      CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf) { $buf .= $d; return strlen($buf) > 1048576 ? 0 : strlen($d); }]);
-    $ok = curl_exec($ch) !== false && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200;
+      CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$bufs, $tpl) { $bufs[$tpl] .= $d; return strlen($bufs[$tpl]) > 1048576 ? 0 : strlen($d); }]);
+    curl_multi_add_handle($mh, $ch);
+    $hs[$tpl] = $ch;
+  }
+  do { $st = curl_multi_exec($mh, $running); if ($running) curl_multi_select($mh, 1); } while ($running && $st === CURLM_OK);
+  $db = td_db();
+  $db->exec('BEGIN IMMEDIATE');
+  foreach ($hs as $tpl => $ch) {
+    $ok = curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200 ? td_icon_clean($bufs[$tpl]) : null;
+    curl_multi_remove_handle($mh, $ch);
     curl_close($ch);
-    if (!$ok || !@getimagesizefromstring($buf)) continue;
-    // stored as PNG, at most 128 px, whatever the original was
-    $im = @imagecreatefromstring($buf);
-    if (!$im) continue;
-    $w = imagesx($im); $h = imagesy($im); $k = min(1, 128 / max($w, $h));
-    $out = imagecreatetruecolor(max(1, (int)round($w * $k)), max(1, (int)round($h * $k)));
-    imagealphablending($out, false); imagesavealpha($out, true);
-    imagefill($out, 0, 0, imagecolorallocatealpha($out, 0, 0, 0, 127));
-    imagecopyresampled($out, $im, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
-    ob_start(); imagepng($out); $png = ob_get_clean();
-    $st = $db->prepare('INSERT INTO icons (tpl, hash, png, ts) VALUES (:t, :h, :p, :ts) ON CONFLICT(tpl) DO NOTHING');
-    $st->bindValue(':t', $tpl); $st->bindValue(':h', md5($png)); $st->bindValue(':p', $png, SQLITE3_BLOB); $st->bindValue(':ts', $now, SQLITE3_INTEGER);
-    $st->execute();
-    unset($tried[$tpl]);
+    if ($ok) { td_icon_put($tpl, $ok[0], $ok[1], $want[$tpl], $now); unset($tried[$tpl]); }
+    else $tried[$tpl] = ['url' => $want[$tpl], 'ts' => $now];
   }
   td_set_meta('icon_tries', $tried);
+  $db->exec('COMMIT');
+  curl_multi_close($mh);
 }
 
 // --- the first-install import -----------------------------------------------------------------

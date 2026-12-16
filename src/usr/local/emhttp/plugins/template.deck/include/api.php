@@ -192,12 +192,20 @@ case 'folder':   // size and contents of one appdata folder (the Cleanup card, o
 
 case 'icon':
   $tpl = (string)($_GET['tpl'] ?? '');
-  $png = td_tpl_ok($tpl) ? td_db()->querySingle('SELECT png FROM icons WHERE tpl = ' . td_q($tpl) . ' OR lower(tpl) = lower(' . td_q($tpl) . ') LIMIT 1') : null;
-  if (!$png) { http_response_code(404); exit; }
-  header('Content-Type: image/png');
-  header('Cache-Control: max-age=3600');
+  // unRAID's own copy first, then the exact name
+  $r = td_tpl_ok($tpl) ? td_rows('SELECT png, hash, mime FROM icons WHERE tpl = :t OR lower(tpl) = lower(:t)
+    ORDER BY (src IS NULL OR src = \'local\') DESC, tpl = :t DESC LIMIT 1', [':t' => $tpl]) : [];
+  if (!$r || !$r[0]['png']) { http_response_code(404); exit; }
+  $etag = '"' . $r[0]['hash'] . '"';
+  header('ETag: ' . $etag);
+  header('Cache-Control: private, max-age=86400, must-revalidate');
+  if (trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) { http_response_code(304); exit; }
+  $svg = $r[0]['mime'] === 'image/svg+xml';
+  header('Content-Type: ' . ($svg ? 'image/svg+xml' : 'image/png'));
   header('X-Content-Type-Options: nosniff');
-  echo $png;
+  // an SVG is shown only as an image; opened on its own it can't run anything
+  if ($svg) header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
+  echo $r[0]['png'];
   exit;
 }
 out(['error' => 'Unknown request'], 400);

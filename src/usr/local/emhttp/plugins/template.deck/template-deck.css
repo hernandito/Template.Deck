@@ -28,7 +28,10 @@
 
 /* header */
 #td .td-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-#td .td-logo { width: 30px; height: 30px; border-radius: 7px; background: var(--td-dark); display: grid; place-items: center; color: #fff; flex: none; }
+#td .td-logo { width: 34px; height: 34px; flex: none; display: block; }
+/* All changes: a soft blue tile with the history clock, instead of a black square */
+#td .td-av.td-allic { background: var(--td-blue-soft); color: var(--td-blue); border: 1px solid color-mix(in srgb, var(--td-blue) 22%, transparent); }
+#td .td-av.td-allic svg { width: 62%; height: 62%; }
 #td .td-head h1 { margin: 0; font: 700 20px/1.1 var(--td-display); letter-spacing: -.01em; color: var(--td-ink); }
 #td .td-grow { flex: 1; }
 #td .td-stat { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }

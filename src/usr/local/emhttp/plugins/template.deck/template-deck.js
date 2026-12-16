@@ -509,7 +509,13 @@
       else if (b.dataset.act === 'restore') restoreWin(b.dataset.v, b.dataset.tpl, Number(b.dataset.ts));
       else if (b.dataset.act === 'undo') undoWin(b.dataset.ev, b.dataset.tpl);
       else if (b.dataset.act === 'bkdetails') backupWin();
-      else if (b.dataset.act === 'pop') popWin(b.dataset.c);
+      else if (b.dataset.act === 'pop') {
+        // open at once, then ask Docker: the state shown may be up to a minute old (stopped elsewhere)
+        const name = b.dataset.c, was = ovOf(name)?.state;
+        popWin(name);
+        await refreshOverview();
+        if (!shade.hidden && win.querySelector('.td-cpop') && $('td-wh')?.textContent === ovOf(name)?.name && ovOf(name)?.state !== was) popWin(name);
+      }
       else if (b.dataset.act === 'editctr') { const c = ovOf(b.dataset.c); if (c && c.edit) location.href = c.edit; else toast('Its template is missing, so unRAID can\'t edit it.'); }
       else if (b.dataset.act === 'tpl') {
         const t = b.dataset.t, a = b.dataset.a;
@@ -555,7 +561,13 @@
         b.textContent = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…' }[a];
         try { await dockerAction(a, c); toast(`${c.name} ${{ start: 'started', stop: 'stopped', restart: 'restarted' }[a]}.`); }
         catch (err) { toast(`${c.name}: ${err.message}`); }
-        await refreshOverview();
+        // wait (up to ~12 s) until Docker reports the new state, so the buttons match it
+        const want = a === 'stop' ? (s) => s !== 'running' : (s) => s === 'running';
+        for (let i = 0; i < 12; i++) {
+          await refreshOverview();
+          if (want(ovOf(c.name)?.state)) break;
+          await new Promise((r) => setTimeout(r, 1000));
+        }
         popWin(c.name);
       }
       else if (b.dataset.act === 'rmask') {

@@ -18,7 +18,7 @@
 ## What it is
 When you click Apply on a container's edit page, unRAID saves its settings (its *template*) and forgets what was there before. Template Deck keeps every version: which port, path or variable changed, when, and from what to what. You can look at any version, compare two, download one, or put an old one back.
 
-It lives in the **Docker** tab, under **Templates**.
+It lives under **Settings → Utilities → Template Deck**.
 
 > **History starts when Template Deck is installed.** On its first run it fills in what it can find on your server: every Appdata Backup set (each one holds a copy of all your templates) and the snapshots of the old *Docker Reports* user script. Versions older than those can't be recovered, so the sooner it is installed, the more it can help.
 
@@ -54,7 +54,7 @@ Until it is listed in Community Applications: **Plugins → Install Plugin**, pa
 https://raw.githubusercontent.com/hernandito/Template.Deck/main/template.deck.plg
 ```
 
-and click **Install**. Then open **Docker → Templates**.
+and click **Install**. Then open **Settings → Utilities → Template Deck**.
 
 ## Support
 Questions, ideas and bug reports: open an issue here on GitHub.

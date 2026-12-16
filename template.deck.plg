@@ -21,7 +21,7 @@
         author="&author;"
         version="&version;"
         pluginURL="&pluginURL;"
-        launch="Docker"
+        launch="Settings/TemplateDeck"
         icon="template.deck.png"
         min="7.0.0">
 
@@ -64,7 +64,7 @@ echo '*/5 * * * * /usr/bin/php &plugdir;/include/capture.php --scan > /dev/null 
 echo ""
 echo "----------------------------------------------------"
 echo " Template Deck &version; installed."
-echo " Open Docker, then the Templates tab."
+echo " Open Settings, Utilities, Template Deck."
 echo "----------------------------------------------------"
 echo ""
 </INLINE>

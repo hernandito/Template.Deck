@@ -29,7 +29,8 @@ It lives under **Settings → Utilities → Template Deck**.
 - Each change shows the setting and its old and new value. Hidden values (passwords, API keys) only say that they changed.
 - Saves are caught within seconds. **Autostart** and **auto-update** being turned on or off, and containers being **installed** or **removed**, are recorded too.
 - A **date strip** shows only the days with changes (hover one to see which containers), with a **year selector** once the history spans more than a year.
-- **Containers on this day**: which containers existed on any day since installation, and whether they were running.
+- **Containers on this day**: which containers existed that day, and whether they were running. Days before installation are filled in from Appdata Backup logs and Docker Reports snapshots.
+- Templates with no container show their own icon too: it is downloaded once from the address in the template and kept.
 - **Also changed this day**: in one container's history, what else changed the same day.
 
 ### Any version

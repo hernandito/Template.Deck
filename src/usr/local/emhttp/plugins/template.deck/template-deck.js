@@ -160,7 +160,9 @@
       const firsts = g.evs.filter((e) => e.kind === 'first');
       html += `<li data-day="${g.day}"><div class="td-dh"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>`;
       const dc = days.find((y) => y.day === g.day);
-      if (installedDay && g.day >= installedDay && dc && dc.ctr) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false">▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running)</button><div class="td-inner"></div></div>`;
+      // days before installation come from that night's backup log or Docker Reports snapshot
+      const early = installedDay && g.day < installedDay;
+      if (dc && dc.ctr) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}>▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="td-inner"></div></div>`;
       real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
       // the first time templates were recorded: on the oldest day this is where the history starts
       if (firsts.length && all) {
@@ -310,8 +312,9 @@
   const webuiOf = (c) => c.webui ? c.webui.replace('[IP]', c.ip || location.hostname) : '';
   function renderOverview() {
     const box = $('td-ov');
-    if (!ov || ov.error) { box.hidden = true; return; }
-    box.hidden = false;
+    // the strip always shows (it holds Check now); only its container summary needs Docker
+    if (!ov || ov.error) { $('td-ovbtn').hidden = true; box.classList.remove('td-open'); return; }
+    $('td-ovbtn').hidden = false;
     let open = false;
     try { open = localStorage.getItem('td-ov-open') === '1'; } catch (e) { /* private window */ }
     box.classList.toggle('td-open', open);

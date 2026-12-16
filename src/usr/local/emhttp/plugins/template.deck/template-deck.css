@@ -208,6 +208,22 @@
 /* the container strip: one line, opens to a grid of icons (Phase 2) */
 #td .td-ov { padding: 8px 12px; flex: none; }
 #td .td-sum { display: flex !important; align-items: center; gap: 10px; width: 100%; color: var(--td-ink); border: 0 !important; background: none !important; padding: 0 !important; margin: 0 !important; }
+#td .td-sum[hidden] { display: none !important; }
+/* the strip's one line: container summary on the left; counts and Check now on the right */
+#td .td-ovrow { display: flex; align-items: center; gap: 16px; min-height: 36px; }
+#td .td-ovrow .td-sum { flex: 1; width: auto; min-width: 0; }
+#td .td-ovrow .td-sum:not([hidden]) + .td-grow { display: none; }
+#td .td-ovrow .td-chev { margin-right: 6px; }
+/* the title sits over the side list, so the right column starts at the top */
+#td { grid-template-rows: minmax(0, 1fr); }
+#td .td-body { grid-template-rows: auto minmax(0, 1fr); row-gap: 10px; }
+#td .td-body > .td-head { grid-column: 1; grid-row: 1; }
+#td .td-body > .td-side { grid-column: 1; grid-row: 2; }
+#td .td-body > .td-right { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 900px) {
+  #td .td-body > .td-head, #td .td-body > .td-side, #td .td-body > .td-right { grid-column: 1; grid-row: auto; }
+  #td .td-ovrow { flex-wrap: wrap; }
+}
 #td .td-tw { font: 500 12.5px var(--td-body); color: var(--td-muted); }
 #td .td-tw b { color: var(--td-ink); font-weight: 700; }
 #td .td-tw b.td-w { color: var(--td-warn); }

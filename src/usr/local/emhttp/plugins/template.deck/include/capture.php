@@ -82,6 +82,8 @@ function td_scan() {
     td_log('check failed: ' . $e->getMessage());
     return;
   }
+  td_backfill_days();
+  try { td_icon_urls($now); } catch (Throwable $e) { td_log('icon download failed: ' . $e->getMessage()); }
   try { td_health($now); } catch (Throwable $e) { td_log('health check failed: ' . $e->getMessage()); }
 }
 
@@ -117,6 +119,50 @@ function td_icons($names, $now) {
     $st->bindValue(':t', $n); $st->bindValue(':h', $h); $st->bindValue(':p', $png, SQLITE3_BLOB); $st->bindValue(':ts', $now, SQLITE3_INTEGER);
     $st->execute();
   }
+}
+
+// Templates with no container have no local icon, so fetch the one their template names (its Icon
+// address) once, and keep it. A few per check, a short timeout, images only, at most 1 MB; an address
+// that fails is tried again a day later, or as soon as the template names a different one.
+function td_icon_urls($now) {
+  $db = td_db();
+  $have = [];
+  foreach (td_rows('SELECT lower(tpl) AS t FROM icons') as $r) $have[$r['t']] = true;
+  $tried = td_meta('icon_tries', []);
+  $done = 0;
+  foreach (td_rows('SELECT DISTINCT tpl FROM versions') as $r) {
+    $tpl = $r['tpl'];
+    if (isset($have[strtolower($tpl)]) || $done >= 8) continue;
+    $v = td_last_version($tpl);
+    if (!$v || !preg_match('#<Icon>\s*([^<\s]+)\s*</Icon>#i', $v['xml'], $m)) continue;
+    $url = html_entity_decode($m[1], ENT_QUOTES | ENT_XML1);
+    if (!preg_match('#^https?://#i', $url)) continue;
+    if (isset($tried[$tpl]) && $tried[$tpl]['url'] === $url && $tried[$tpl]['ts'] > $now - 86400) continue;
+    $done++;
+    $tried[$tpl] = ['url' => $url, 'ts' => $now];
+    $ch = curl_init($url);
+    $buf = '';
+    curl_setopt_array($ch, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 8,
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Template Deck (unRAID plugin)',
+      CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf) { $buf .= $d; return strlen($buf) > 1048576 ? 0 : strlen($d); }]);
+    $ok = curl_exec($ch) !== false && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200;
+    curl_close($ch);
+    if (!$ok || !@getimagesizefromstring($buf)) continue;
+    // stored as PNG, at most 128 px, whatever the original was
+    $im = @imagecreatefromstring($buf);
+    if (!$im) continue;
+    $w = imagesx($im); $h = imagesy($im); $k = min(1, 128 / max($w, $h));
+    $out = imagecreatetruecolor(max(1, (int)round($w * $k)), max(1, (int)round($h * $k)));
+    imagealphablending($out, false); imagesavealpha($out, true);
+    imagefill($out, 0, 0, imagecolorallocatealpha($out, 0, 0, 0, 127));
+    imagecopyresampled($out, $im, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
+    ob_start(); imagepng($out); $png = ob_get_clean();
+    $st = $db->prepare('INSERT INTO icons (tpl, hash, png, ts) VALUES (:t, :h, :p, :ts) ON CONFLICT(tpl) DO NOTHING');
+    $st->bindValue(':t', $tpl); $st->bindValue(':h', md5($png)); $st->bindValue(':p', $png, SQLITE3_BLOB); $st->bindValue(':ts', $now, SQLITE3_INTEGER);
+    $st->execute();
+    unset($tried[$tpl]);
+  }
+  td_set_meta('icon_tries', $tried);
 }
 
 // --- the first-install import -----------------------------------------------------------------
@@ -158,6 +204,57 @@ function td_import() {
   } catch (Throwable $e) {
     $db->exec('ROLLBACK');
     td_log('import failed: ' . $e->getMessage());
+  }
+}
+
+// "Containers on this day" for the days before installation, from what the server kept: each Appdata
+// Backup set's log names every container it handled ("Stopping X" = it was running, "No stopping needed
+// for X: Not started" = it was stopped), and each Docker Reports snapshot holds the templates of the
+// containers that existed plus the list of those not running. Days recorded live are never touched.
+function td_backfill_days() {
+  if (td_meta('days_backfilled')) return;
+  $since = (int)(td_meta('initialized') ?: time());
+  $before = date('Y-m-d', $since);
+  $found = [];   // day => [name => running|stopped]
+  $ab = json_decode(@file_get_contents(TD_AB_CONFIG), true) ?: [];
+  $dest = rtrim($ab['destination'] ?? '', '/');
+  if ($dest !== '' && is_dir($dest))
+    foreach (glob("$dest/ab_*", GLOB_ONLYDIR) ?: [] as $d) {
+      if (!preg_match('/ab_(\d{8})_\d{6}/', basename($d), $m)) continue;
+      $day = date('Y-m-d', strtotime($m[1]));
+      $log = @file_get_contents("$d/backup.log");
+      if ($log === false) continue;
+      preg_match_all('/\]\[([^\]\/]+)\] (Stopping|No stopping needed for) \1\b/u', $log, $mm, PREG_SET_ORDER);
+      foreach ($mm as $x) $found[$day][$x[1]] = $x[2] === 'Stopping' ? 'running' : 'stopped';
+    }
+  $appdata = td_appdata();
+  foreach (["$appdata/reports/Docker Reports", "$appdata/reports/DockerReports"] as $dr)
+    foreach (glob("$dr/docker_snapshot_*", GLOB_ONLYDIR) ?: [] as $d) {
+      if (!preg_match('/docker_snapshot_(\d{8})$/', $d, $m) || !is_dir("$d/xml")) continue;
+      $day = date('Y-m-d', strtotime($m[1]));
+      $txt = @file_get_contents("$d/docker_snapshot_$m[1].txt") ?: '';
+      preg_match_all('/^• (\S+) \(/mu', $txt, $sm);
+      $stopped = array_flip($sm[1] ?? []);
+      foreach (glob("$d/xml/*.xml") ?: [] as $f) {
+        if (!preg_match('#<Name>([^<]+)</Name>#', (string)@file_get_contents($f), $nm)) continue;
+        $n = html_entity_decode(trim($nm[1]), ENT_QUOTES | ENT_XML1);
+        $found[$day][$n] ??= isset($stopped[$n]) ? 'stopped' : 'running';
+      }
+    }
+  $db = td_db();
+  $db->exec('BEGIN IMMEDIATE');
+  try {
+    $st = $db->prepare('INSERT OR IGNORE INTO days (day, tpl, state) VALUES (:d, :t, :s)');
+    $n = 0;
+    foreach ($found as $day => $list) {
+      if ($day >= $before) continue;
+      foreach ($list as $name => $s) { $st->bindValue(':d', $day); $st->bindValue(':t', $name); $st->bindValue(':s', $s); $st->execute(); $st->reset(); $n++; }
+    }
+    td_set_meta('days_backfilled', ['ts' => time(), 'days' => count($found), 'rows' => $n]);
+    $db->exec('COMMIT');
+  } catch (Throwable $e) {
+    $db->exec('ROLLBACK');
+    td_log('filling in earlier days failed: ' . $e->getMessage());
   }
 }
 

@@ -9,16 +9,12 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
 <link type="text/css" rel="stylesheet" href="<?autov('/plugins/template.deck/template-deck.css')?>">
 
 <div id="td" class="td-<?=$tdTheme?>">
-  <header class="td-head">
-    <span class="td-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
-    <h1>Template Deck</h1>
-    <span class="td-grow"></span>
-    <div class="td-stat"><b id="td-n">—</b><span>containers</span></div>
-    <div class="td-stat"><b id="td-lastc">—</b><span id="td-lastc-s">last change</span></div>
-    <button type="button" class="td-btn td-tr" id="td-check" data-tip="Look for template changes now. Changes are also caught automatically within seconds of a save.">Check now</button>
-  </header>
-
   <div class="td-body">
+    <header class="td-head">
+      <span class="td-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
+      <h1>Template Deck</h1>
+    </header>
+
     <aside class="td-panel td-side" aria-label="Containers">
       <input id="td-q" class="td-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off">
       <label class="td-hide"><input type="checkbox" id="td-hidedel" checked> Hide deleted</label>
@@ -31,8 +27,14 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
     </aside>
 
     <main class="td-right">
-      <section class="td-panel td-ov" id="td-ov" hidden>
-        <button type="button" class="td-sum" id="td-ovbtn" aria-expanded="false" aria-controls="td-grid"><span class="td-tw" id="td-ovsum"></span><span class="td-chev" aria-hidden="true">▾</span></button>
+      <section class="td-panel td-ov" id="td-ov">
+        <div class="td-ovrow">
+          <button type="button" class="td-sum" id="td-ovbtn" aria-expanded="false" aria-controls="td-grid" hidden><span class="td-tw" id="td-ovsum"></span><span class="td-chev" aria-hidden="true">▾</span></button>
+          <span class="td-grow"></span>
+          <div class="td-stat"><b id="td-n">—</b><span>containers</span></div>
+          <div class="td-stat"><b id="td-lastc">—</b><span id="td-lastc-s">last change</span></div>
+          <button type="button" class="td-btn td-tr" id="td-check" data-tip="Look for template changes now. Changes are also caught automatically within seconds of a save.">Check now</button>
+        </div>
         <div class="td-grid" id="td-grid"></div>
         <div class="td-legend"><span>Colour: running</span><span>Grey: stopped on purpose</span><span class="td-lw">Amber ring: stopped, but set to start automatically</span><span class="td-lb">Red ring: running, but not healthy</span></div>
       </section>

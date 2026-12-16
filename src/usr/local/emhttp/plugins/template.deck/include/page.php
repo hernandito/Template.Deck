@@ -38,6 +38,10 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
       </section>
       <section class="td-panel td-bk" id="td-bk" hidden></section>
       <section class="td-panel td-tlp" id="td-tlp" aria-live="polite"><div class="td-empty">Loading…</div></section>
+      <section class="td-panel td-tc" id="td-tc" hidden>
+        <button type="button" class="td-sum" id="td-tcbtn" aria-expanded="false" aria-controls="td-checks"><span class="td-tw" id="td-tcsum"><b class="td-tch">Template check</b></span><span class="td-chev" aria-hidden="true">▾</span></button>
+        <div class="td-checks" id="td-checks"></div>
+      </section>
     </main>
   </div>
   <div class="td-shade" id="td-shade" hidden><div class="td-win" id="td-win" role="dialog" aria-modal="true" aria-labelledby="td-wh"></div></div>

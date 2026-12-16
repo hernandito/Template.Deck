@@ -58,6 +58,7 @@ function td_db() {
     CREATE TABLE IF NOT EXISTS icons (tpl TEXT PRIMARY KEY, hash TEXT, png BLOB, ts INTEGER);
     CREATE TABLE IF NOT EXISTS ab (day TEXT PRIMARY KEY, state TEXT, msg TEXT, size INTEGER, duration INTEGER, ts INTEGER);
     CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS archive (tpl TEXT PRIMARY KEY, ts INTEGER NOT NULL, xml BLOB NOT NULL);
   ');
   return $db;
 }

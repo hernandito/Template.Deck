@@ -96,6 +96,7 @@
   const KIND = {
     change: 'Template changed', first: 'First seen', added: 'Template saved', restored: 'Restored', template_removed: 'Template removed',
     installed: 'Container installed', removed: 'Container removed', autostart: 'Autostart', autoupdate: 'Auto-update',
+    archived: 'Template archived', unarchived: 'Template back in the list',
   };
   // "Path changed", "Paths changed", "Image tag changed", "Port added"…; "Settings changed" when mixed
   const NOUN = { Image: ['Image tag', 'Image tag'], 'Extra parameters': ['Extra parameters', 'Extra parameters'], 'Post arguments': ['Post arguments', 'Post arguments'] };
@@ -353,12 +354,81 @@
   }
   async function refreshOverview() { try { ov = await get('a=overview'); } catch (e) { ov = null; } renderOverview(); renderList(); }
 
+  // ---- Template check (Phase 3) ----
+  let checks = null;
+  function renderChecks() {
+    const box = $('td-tc');
+    if (!checks || checks.error) { box.hidden = true; return; }
+    box.hidden = false;
+    let open = false;
+    try { open = localStorage.getItem('td-tc-open') === '1'; } catch (e) { /* private window */ }
+    box.classList.toggle('td-open', open);
+    $('td-tcbtn').setAttribute('aria-expanded', open);
+    const probs = checks.ports.length + checks.missing.length;
+    const inList = checks.unused.filter((u) => !u.archived), arch = checks.unused.filter((u) => u.archived);
+    $('td-tcsum').innerHTML = `<b class="td-tch">Template check</b>${probs ? `<b class="td-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses`;
+    const dupNames = {};
+    checks.unused.forEach((u) => { dupNames[u.name.toLowerCase()] = (dupNames[u.name.toLowerCase()] || 0) + 1; });
+    const label = (u) => esc(u.name) + (dupNames[u.name.toLowerCase()] > 1 ? ` (${esc(u.file)})` : '');
+    const stale = checks.folders.filter((f) => f.kind === 'stale'), unk = checks.folders.filter((f) => f.kind !== 'stale');
+    $('td-checks').innerHTML =
+      `<section class="td-card td-wide"><h4>Problems in your templates <span class="td-cnt${probs ? ' td-bad' : ''}">${probs}</span></h4><div class="td-probs">
+        <div><div class="td-sub2" style="color:var(--td-warn)">Port used twice</div><p>Only one of the two can run at a time. unRAID doesn't warn about this when you add a container.</p>
+          ${checks.ports.length ? checks.ports.map((p) => `<div class="td-it"><span><span class="td-fn">${esc(p.containers.join(' ↔ '))}</span><small>host port ${esc(p.port)} in each</small></span><span data-tip="Opens unRAID's edit page for ${esc(p.containers[1])} so you can change its port." class="td-tr"><button type="button" class="td-btn td-sm" data-act="editctr" data-c="${esc(p.containers[1])}">Edit</button></span></div>`).join('') : '<div class="td-it"><span class="td-none">None: every container has its own ports.</span></div>'}</div>
+        <div><div class="td-sub2" style="color:var(--td-bad)">Folder that doesn't exist</div><p>Docker would create it empty at start, so the app looks like it lost its data, or writes to the wrong place.</p>
+          ${checks.missing.length ? checks.missing.map((m) => `<div class="td-it"><span><span class="td-fn">${esc(m.container)}</span><small>${esc(m.path)} → ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="td-tr"><a class="td-btn td-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="td-it"><span class="td-none">None: every folder your containers use exists.</span></div>'}</div>
+      </div></section>
+      <section class="td-card"><h4>Templates with no container <span class="td-cnt">${checks.unused.length}</span></h4>
+        <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>
+        <select class="td-pickdd" id="td-tsel" aria-label="Pick a template"><option value="" selected disabled>Pick a template…</option>
+          ${inList.length ? `<optgroup label="In Add Container's list (${inList.length})">${inList.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}
+          ${arch.length ? `<optgroup label="Archived (${arch.length})">${arch.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}</select>
+        <div class="td-pick" id="td-tpick"></div></section>
+      <section class="td-card"><h4>Cleanup Appdata <span class="td-cnt">${checks.folders.length}</span></h4>
+        <p>Folders in appdata that no container, plugin or script points at. Plugin and script folders are never listed.</p>
+        <select class="td-pickdd" id="td-asel" aria-label="Pick a folder"><option value="" selected disabled>Pick a folder…</option>
+          ${stale.length ? `<optgroup label="Left by a removed app (${stale.length})">${stale.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}
+          ${unk.length ? `<optgroup label="Nothing points at it (${unk.length})">${unk.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}</select>
+        <div class="td-pick" id="td-apick"></div></section>`;
+  }
+  function tpick(tpl) {
+    const u = checks.unused.find((x) => x.tpl === tpl);
+    if (!u) { $('td-tpick').innerHTML = ''; return; }
+    const b = (attr, text, tip, cls = '') => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn td-sm ${cls}" ${attr}>${text}</button></span>`;
+    $('td-tpick').innerHTML = `<div class="td-pt">${av(u.tpl, 'td-lg td-grey')}<div><b>${esc(u.name)}</b><span style="font-size:12px;color:var(--td-muted)">${u.archived ? 'archived · kept only in Template Deck' : 'in Add Container\'s list'} · ${esc(u.file)}</span></div></div>
+      ${u.overview ? `<div style="font-size:12.5px">${esc(u.overview)}</div>` : ''}
+      <dl><dt>Image</dt><dd><code>${esc(u.image)}</code></dd><dt>Last running</dt><dd>${u.lastSeen ? esc(dayLabel(u.lastSeen)) : 'not since Template Deck was installed'}</dd><dt>Its folder</dt><dd>${u.folder ? `appdata/${esc(u.folder)} <span style="color:var(--td-muted)">(see Cleanup Appdata)</span>` : 'none left'}</dd></dl>
+      <div class="td-btns">${u.archived
+        ? b(`data-act="tpl" data-a="unarchive" data-t="${esc(u.tpl)}"`, 'Restore', 'Puts the template back in Add Container\'s list (as a file on the flash drive). The container isn\'t created.')
+          + b(`data-act="reinst" data-t="${esc(u.tpl)}"`, 'Reinstall', 'Restores the template and opens unRAID\'s Add Container page with it filled in. You click Apply and watch unRAID\'s own progress.')
+          + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') : '')
+          + b(`data-act="delforever" data-t="${esc(u.tpl)}"`, 'Delete forever', 'Removes it from Template Deck for good, after a confirmation. Its history goes too.')
+        : b(`data-act="tpl" data-a="archive" data-t="${esc(u.tpl)}"`, 'Archive', 'Removes the template file from the flash drive, so it leaves Add Container\'s list. Template Deck keeps it (with its icon) and can put it back any time.')
+          + b(`data-act="reinst" data-t="${esc(u.tpl)}"`, 'Reinstall', 'Opens unRAID\'s Add Container page with this template filled in. You click Apply and watch unRAID\'s own progress.')
+          + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') + `<span data-tip="Saves the template as an .xml file."><a class="td-btn td-sm" href="${API}?a=xml&amp;id=${u.version}" download>Download .xml</a></span>` : '')}</div>`;
+  }
+  async function apick(name) {
+    const f = checks.folders.find((x) => x.name === name);
+    if (!f) { $('td-apick').innerHTML = ''; return; }
+    $('td-apick').innerHTML = '<div class="td-notep">Measuring…</div>';
+    const d = await get('a=folder&name=' + encodeURIComponent(name)).catch((e) => ({ error: e.message }));
+    if (d.error) { $('td-apick').innerHTML = `<div class="td-notep">${esc(d.error)}</div>`; return; }
+    const why = d.kind === 'stale' ? `Mapped by <b>${esc(d.app)}</b>, which is no longer installed.` : 'Nothing points at it: no container, plugin or script.';
+    $('td-apick').innerHTML = `<div class="td-pt"><span class="td-av td-lg" style="background:var(--td-dark)">⌂</span><div><b>${esc(d.name)}</b><span style="font-size:12px;color:var(--td-muted)">${esc(info.appdata || '/mnt/user/appdata')}/${esc(d.name)}</span></div></div>
+      <div style="font-size:12.5px">${why}</div><dl><dt>Size</dt><dd>${size(d.bytes)} · ${d.files.toLocaleString()} files</dd><dt>Last changed</dt><dd>${d.changed ? esc(dayLabel(dayOf(d.changed))) : '—'}</dd></dl>
+      <div class="td-btns"><span data-tip="Hides this folder from the list. Nothing is deleted."><button type="button" class="td-btn td-sm" data-act="keepf" data-n="${esc(d.name)}">Keep it</button></span>
+        <span data-tip="Opens a warning window first. Deleting can't be undone."><button type="button" class="td-btn td-sm" data-act="delf" data-n="${esc(d.name)}">Delete…</button></span></div>`;
+    $('td-apick').dataset.info = JSON.stringify(d);
+  }
+  async function refreshChecks() { try { checks = await get('a=checks'); } catch (e) { checks = null; } renderChecks(); }
+
   // ---- loading ----
   async function refresh() {
     try {
       const [l, d, b, o] = await Promise.all([get('a=list'), get('a=days'), get('a=backup'), get('a=overview').catch(() => null)]);
       list = l.containers; info = l; days = d.days; backup = b; ov = o;
       renderHead(); renderList(); renderBackup(); renderOverview();
+      refreshChecks();   // reads every template and folder: drawn when ready, without holding up the page
       await loadEvents(true);
       renderTimeline();
     } catch (e) { $('td-tlp').innerHTML = `<div class="td-empty">${esc(e.message)}</div>`; }
@@ -403,6 +473,43 @@
       else if (b.dataset.act === 'undo') undoWin(b.dataset.ev, b.dataset.tpl);
       else if (b.dataset.act === 'bkdetails') backupWin();
       else if (b.dataset.act === 'pop') popWin(b.dataset.c);
+      else if (b.dataset.act === 'editctr') { const c = ovOf(b.dataset.c); if (c && c.edit) location.href = c.edit; else toast('Its template is missing, so unRAID can\'t edit it.'); }
+      else if (b.dataset.act === 'tpl') {
+        const t = b.dataset.t, a = b.dataset.a;
+        b.disabled = true;
+        await post({ action: a, tpl: t });
+        toast(a === 'archive' ? 'Archived. It\'s no longer in Add Container\'s list.' : 'Restored to Add Container\'s list.');
+        await refreshChecks(); await refresh();
+        $('td-tc').classList.add('td-open');
+        if ($('td-tsel')) { $('td-tsel').value = t; tpick(t); }
+      }
+      else if (b.dataset.act === 'reinst') {
+        const u = checks.unused.find((x) => x.tpl === b.dataset.t);
+        openWin(`<h4 id="td-wh">Reinstall ${esc(u.name)}?</h4><p>${u.archived ? 'The template goes back in Add Container\'s list, then ' : ''}unRAID's <b>Add Container</b> page opens with it filled in. You review it and click Apply; unRAID shows its own progress while it pulls the image and creates the container.</p>
+          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-go" data-do="reinst" data-t="${esc(u.tpl)}">Open Add Container</button></div>`);
+      }
+      else if (b.dataset.do === 'reinst') { const j = await post({ action: 'reinstall', tpl: b.dataset.t }); location.href = j.url; }
+      else if (b.dataset.act === 'delforever') {
+        const u = checks.unused.find((x) => x.tpl === b.dataset.t);
+        openWin(`<h4 id="td-wh" style="color:var(--td-bad)">Delete ${esc(u.name)} for good?</h4><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
+          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-bad" data-do="delforever" data-t="${esc(u.tpl)}">Delete for good</button></div>`);
+      }
+      else if (b.dataset.do === 'delforever') { await post({ action: 'delforever', tpl: b.dataset.t }); closeWin(); toast('Deleted.'); await refreshChecks(); await refresh(); }
+      else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(); $('td-tc').classList.add('td-open'); }
+      else if (b.dataset.act === 'delf') {
+        const d = JSON.parse($('td-apick').dataset.info || '{}');
+        openWin(`<h4 id="td-wh" style="color:var(--td-bad)">Delete appdata/${esc(d.name)}?</h4>
+          <p>This <b>permanently deletes</b> the folder <code>${esc(d.name)}</code> in appdata and everything in it (${size(d.bytes)}, ${d.files.toLocaleString()} files). It can't be undone.</p>
+          <p class="td-warnline">If this folder belongs to a plugin, script or container you still use, that will break.</p>
+          ${d.top && d.top.length ? `<div class="td-secl">Inside</div><table class="td-kv">${d.top.map((x) => `<tr><td><code>${esc(x)}</code></td></tr>`).join('')}</table>` : ''}
+          ${backup && backup.good ? `<p style="margin-top:10px;font-size:12.5px;color:var(--td-muted)">Your last good appdata backup: ${esc(dayLabel(backup.good.day))}.</p>` : ''}
+          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-bad" data-do="delf" data-n="${esc(d.name)}">Delete for good</button></div>`);
+      }
+      else if (b.dataset.do === 'delf') {
+        win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try { await post({ action: 'delfolder', name: b.dataset.n }); closeWin(); toast('Deleted.'); } catch (err) { closeWin(); toast(err.message); }
+        await refreshChecks(); $('td-tc').classList.add('td-open');
+      }
       else if (b.dataset.act === 'logs') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, '.log'); else toast('Open the logs from unRAID\'s Docker page.'); }
       else if (b.dataset.act === 'console') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, b.dataset.sh || 'sh'); else toast('Open the console from unRAID\'s Docker page.'); }
       else if (b.dataset.act === 'cact') {
@@ -439,6 +546,15 @@
   });
   root.addEventListener('change', (e) => { if (e.target.id === 'td-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
   $('td-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); });
+  $('td-tcbtn').addEventListener('click', () => {
+    const open = $('td-tc').classList.toggle('td-open');
+    $('td-tcbtn').setAttribute('aria-expanded', open);
+    try { localStorage.setItem('td-tc-open', open ? '1' : '0'); } catch (e) { /* private window */ }
+  });
+  root.addEventListener('change', (e) => {
+    if (e.target.id === 'td-tsel') tpick(e.target.value);
+    if (e.target.id === 'td-asel') apick(e.target.value);
+  });
   $('td-ovbtn').addEventListener('click', () => {
     const open = $('td-ov').classList.toggle('td-open');
     $('td-ovbtn').setAttribute('aria-expanded', open);

@@ -38,13 +38,25 @@ It lives under **Settings → Utilities → Template Deck**.
 - **Download .xml**: the template exactly as it was.
 - **Restore this version**: today's template is saved first, the old one is put back, and unRAID's edit page opens so *you* click Apply. Nothing restarts until you do. Every restore is recorded and has an **Undo restore** button.
 
+### Your containers at a glance
+- One line at the top: how many are running and stopped, and whether any **should be running** (stopped, but set to start automatically) or are **not healthy**.
+- Open it for every container's icon, alphabetically: grey when stopped on purpose, an amber ring when it should be running, a red ring when it runs but doesn't work.
+- **Not healthy** means one of: its own health check fails, it keeps restarting, or its WebUI doesn't answer (checked twice in a row). Template Deck only looks; it never restarts anything by itself.
+- Click an icon (or **Actions** in a container's history) for **Start / Stop / Restart**, **WebUI**, **Logs**, **Console**, **Edit**, **History** and **Remove**. These use unRAID's own actions and windows, exactly like the Docker page.
+
+### Template check
+Collapsed under the history until you open it:
+- **Problems in your templates**: a host port used by two containers (unRAID doesn't warn about this), and folders a container maps that don't exist.
+- **Templates with no container**: pick one to see what it was, when it last ran and whether its folder is still there. **Archive** takes it out of Add Container's list (Template Deck keeps it, with its icon); **Restore** puts it back; **Reinstall** opens unRAID's Add Container page with it filled in; **Delete forever** removes an archived one.
+- **Cleanup Appdata**: folders in appdata that no container, plugin or script points at. Folders that a plugin or User Script uses, git repositories, and folders you marked keep (here or in Appdata Cleanup Plus) are never listed. Deleting asks first, shows what is inside, and can't be undone.
+
 ### Appdata backup at a glance
 If you use the Appdata Backup plugin, one line above the history shows how last night went, with one square per backup set still kept. When a night fails, it says why in plain words (for example *the backup drive wasn't mounted*). **Details** shows the biggest apps, the sets on the backup drive and the last run's log. Template Deck only reads Appdata Backup's files; it never changes its settings or backups.
 
 ## Light and careful
 - A small check every 5 minutes, and a watcher on the templates folder. Nothing heavy runs at night.
 - The history is one SQLite file in `appdata/template.deck`. A template is a few KB and is only stored when something that matters changes, so years of history take a few megabytes.
-- Template Deck writes to the flash drive **only** when you click **Restore** (or **Undo restore**), after a confirmation.
+- Template Deck changes something **only** when you click it, after a confirmation where it can't be undone: **Restore**, **Undo restore**, **Archive** and **Reinstall** write to the templates folder on the flash drive; **Start / Stop / Restart / Remove** use unRAID's own container actions; **Delete** in Cleanup Appdata removes that one folder.
 - Removing the plugin leaves the history in appdata, so reinstalling picks up where it left off.
 
 ## Install

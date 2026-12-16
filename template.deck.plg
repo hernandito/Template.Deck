@@ -33,6 +33,8 @@
 - All changes, or one container's history; a date strip with a year selector; the containers that existed on each day.
 - View any version, compare two, download it as .xml, or restore it (today's version is saved first, and every restore can be undone). Restore opens unRAID's edit page so you apply it yourself.
 - The Appdata Backup strip: one square per backup set kept, and the reason in plain words when a night failed.
+- Your containers at a glance: running, stopped, should be running, not healthy (failing health check, restart loop, WebUI not answering); start, stop, restart, WebUI, logs, console, edit and remove from one popup.
+- Template check: ports used twice, folders that don't exist, templates with no container (archive, restore, reinstall), and appdata folders no app uses (with a careful delete).
 </CHANGES>
 
 <!-- Old versions left on the flash drive. -->

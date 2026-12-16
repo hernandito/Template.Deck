@@ -73,7 +73,7 @@ case 'list':
   }
   usort($list, fn($x, $y) => strcasecmp($x['name'], $y['name']));
   $imp = td_meta('imported', []);
-  out(['containers' => $list, 'lastcheck' => td_meta('lastcheck'), 'since' => $imp['oldest'] ?? td_meta('initialized'), 'installed' => td_meta('initialized'),
+  out(['containers' => $list, 'lastcheck' => td_meta('lastcheck'), 'since' => $imp['oldest'] ?? td_meta('initialized'), 'installed' => td_meta('initialized'), 'appdata' => td_appdata(),
        'watching' => is_file(TD_RUN . '/watch.pid') && posix_kill((int)@file_get_contents(TD_RUN . '/watch.pid'), 0)]);
 
 case 'events':
@@ -177,6 +177,19 @@ case 'backup':
 case 'overview':
   out(overview());
 
+case 'checks':
+  out(checks());
+
+case 'folder':   // size and contents of one appdata folder (the Cleanup card, on demand)
+  $name = (string)($_GET['name'] ?? '');
+  $c = cleanup_candidates()[$name] ?? out(['error' => 'Not a folder Template Deck would list.'], 404);
+  $path = td_appdata() . "/$name";
+  exec('timeout 20 du -sb ' . escapeshellarg($path) . ' 2>/dev/null', $o1);
+  exec('timeout 20 find ' . escapeshellarg($path) . ' -xdev -type f 2>/dev/null | wc -l', $o2);
+  $top = [];
+  foreach (array_slice(scandir($path) ?: [], 2, 8) as $f) $top[] = $f . (is_dir("$path/$f") ? '/' : '');
+  out(['name' => $name, 'bytes' => (int)explode("\t", $o1[0] ?? '0')[0], 'files' => (int)($o2[0] ?? 0), 'changed' => @filemtime($path), 'top' => $top] + $c);
+
 case 'icon':
   $tpl = (string)($_GET['tpl'] ?? '');
   $png = td_tpl_ok($tpl) ? td_db()->querySingle('SELECT png FROM icons WHERE tpl = ' . td_q($tpl) . ' OR lower(tpl) = lower(' . td_q($tpl) . ') LIMIT 1') : null;
@@ -231,6 +244,123 @@ function overview() {
   $count = fn($f) => count(array_filter($list, $f));
   return ['containers' => $list, 'running' => $count(fn($x) => $x['state'] === 'running'), 'stopped' => $count(fn($x) => $x['state'] !== 'running'),
           'amber' => $count(fn($x) => $x['level'] === 'amber'), 'sick' => $count(fn($x) => $x['level'] === 'sick'), 'checked' => td_meta('lastcheck')];
+}
+
+// --- Template check ---------------------------------------------------------------------------
+// The installed containers' templates (name => norm), matched to containers without case.
+function installed_templates() {
+  $ctr = td_containers() ?? [];
+  $lower = [];
+  foreach (array_keys($ctr) as $n) $lower[strtolower($n)] = $n;
+  $out = [];
+  foreach (glob(TD_TEMPLATES . '/my-*.xml') ?: [] as $f) {
+    $t = td_tpl_of($f);
+    if (!$t) continue;
+    $n = td_norm(@file_get_contents($f));
+    if (!$n) continue;
+    $cn = $lower[strtolower($t)] ?? $lower[strtolower($n['name'])] ?? null;
+    $out[$t] = ['norm' => $n, 'container' => $cn, 'file' => $f];
+  }
+  return $out;
+}
+function checks() {
+  $tpls = installed_templates();
+  // 1. a host port mapped by two containers
+  $ports = [];
+  foreach ($tpls as $t => $x) {
+    if (!$x['container']) continue;
+    $net = $x['norm']['fields']['Network'];
+    foreach ($x['norm']['config'] as $c) {
+      if ($c['type'] !== 'Port') continue;
+      $host = $net === 'host' ? $c['target'] : ($net === 'bridge' || $net === '' ? $c['value'] : '');
+      if ($host === '' || !ctype_digit($host)) continue;
+      $ports[$host . '/' . ($c['mode'] ?: 'tcp')][$x['container']] = true;
+    }
+  }
+  $dupes = [];
+  foreach ($ports as $p => $who) if (count($who) > 1) $dupes[] = ['port' => $p, 'containers' => array_keys($who)];
+  // 2. a folder that doesn't exist
+  $missing = [];
+  foreach ($tpls as $t => $x) {
+    if (!$x['container']) continue;
+    foreach ($x['norm']['config'] as $c)
+      if ($c['type'] === 'Path' && str_starts_with($c['value'], '/mnt/') && !file_exists($c['value']))
+        $missing[] = ['container' => $x['container'], 'path' => $c['value'], 'target' => $c['target'], 'edit' => edit_url($x['file'])];
+  }
+  // 3. templates with no container, and the archived ones
+  $unused = [];
+  foreach ($tpls as $t => $x) if (!$x['container']) $unused[] = template_card($t, $x['norm'], false);
+  foreach (td_rows('SELECT tpl, ts, xml FROM archive ORDER BY lower(tpl)') as $r) {
+    $n = td_norm(gzuncompress($r['xml']));
+    if ($n) $unused[] = template_card($r['tpl'], $n, true, (int)$r['ts']);
+  }
+  usort($unused, fn($a, $b) => [$a['archived'], strtolower($a['name'])] <=> [$b['archived'], strtolower($b['name'])]);
+  // 4. appdata folders no app uses
+  $folders = [];
+  foreach (cleanup_candidates() as $name => $c) $folders[] = ['name' => $name] + $c;
+  return ['ports' => $dupes, 'missing' => $missing, 'unused' => $unused, 'folders' => $folders];
+}
+function template_card($tpl, $n, $archived, $ts = null) {
+  $last = td_db()->querySingle('SELECT max(day) FROM days WHERE lower(tpl) = lower(' . td_q($n['name'] ?: $tpl) . ')');
+  $folder = null;
+  foreach ($n['config'] as $c) if ($c['type'] === 'Path' && preg_match('#^/mnt/[^/]+/appdata/([^/]+)#', $c['value'], $m)) { $folder = $m[1]; break; }
+  $ov = '';
+  $v = td_last_version($tpl);
+  if ($v && ($x = @simplexml_load_string($v['xml'], 'SimpleXMLElement', LIBXML_NONET))) $ov = trim(strip_tags(html_entity_decode((string)$x->Overview, ENT_QUOTES | ENT_HTML5)));
+  // its folder only when nothing else uses it (Plex-Debrid maps PlexMediaServer, which Plex uses)
+  return ['tpl' => $tpl, 'file' => "my-$tpl.xml", 'name' => $n['name'] ?: $tpl, 'image' => $n['fields']['Repository'], 'archived' => $archived, 'archivedAt' => $ts,
+          'overview' => mb_substr(preg_replace('/\s+/', ' ', $ov), 0, 260), 'lastSeen' => $last,
+          'folder' => $folder && isset(cleanup_candidates()[$folder]) ? $folder : null, 'version' => $v ? (int)$v['id'] : null];
+}
+
+// Appdata folders that nothing points at. Evidence, strongest first, and only the last two are listed:
+//   an installed container maps it · a plugin's own files or settings name it · a User Script names it ·
+//   it is a git repository · you said keep it (here, or in Appdata Cleanup Plus) · Template Deck's own
+//   -> stale: only a template with no container (or an old version of one) maps it · unknown: nothing does
+function cleanup_candidates() {
+  static $out = null;
+  if ($out !== null) return $out;
+  $base = td_appdata();
+  $dirs = array_values(array_filter(scandir($base) ?: [], fn($d) => $d[0] !== '.' && is_dir("$base/$d") && !is_link("$base/$d")));
+  $folderOf = fn($p) => preg_match('#^/mnt/[^/]+/appdata/([^/]+)#', (string)$p, $m) ? $m[1] : null;
+  $used = ['template.deck' => true];
+  foreach (td_inspect() ?? [] as $name => $c) {
+    exec('docker inspect --format "{{range .Mounts}}{{.Source}}\n{{end}}" ' . escapeshellarg($name), $mounts);
+    foreach ($mounts as $m) if ($f = $folderOf($m)) $used[$f] = true;
+    $mounts = [];
+  }
+  $stale = [];
+  foreach (installed_templates() as $t => $x)
+    foreach ($x['norm']['config'] as $c) if ($c['type'] === 'Path' && ($f = $folderOf($c['value']))) { if ($x['container']) $used[$f] = true; else $stale[$f] = $x['norm']['name'] ?: $t; }
+  foreach (td_rows('SELECT tpl, xml FROM versions') as $r) {
+    $n = td_norm(gzuncompress($r['xml']));
+    foreach ($n['config'] ?? [] as $c) if ($c['type'] === 'Path' && ($f = $folderOf($c['value'])) && !isset($stale[$f])) $stale[$f] = $n['name'] ?: $r['tpl'];
+  }
+  // plugins (Appdata Cleanup Plus's settings hold your keep list, not real use: counted as "keep")
+  $text = '';
+  foreach (glob('/var/log/plugins/*.plg') ?: [] as $l) {
+    $p = basename($l, '.plg');
+    if ($p === 'appdata.cleanup.plus') continue;
+    foreach (["/usr/local/emhttp/plugins/$p", "/boot/config/plugins/$p"] as $d) {
+      if (!is_dir($d)) continue;
+      $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS));
+      foreach ($it as $f) if ($f->isFile() && $f->getSize() < 2e6 && preg_match('/\.(php|page|sh|cfg|json|js|ini|conf|plg)$/', $f->getFilename())) $text .= file_get_contents($f->getPathname()) . "\n";
+    }
+    foreach ($dirs as $d) if (strcasecmp($d, $p) === 0) $used[$d] = true;
+  }
+  foreach (glob('/boot/config/plugins/user.scripts/scripts/*/script') ?: [] as $s) $text .= file_get_contents($s) . "\n";
+  $keep = '';
+  foreach (glob('/boot/config/plugins/appdata.cleanup.plus/*') ?: [] as $f) if (is_file($f)) $keep .= file_get_contents($f);
+  $mine = td_meta('keepFolders', []);
+  $out = [];
+  foreach ($dirs as $d) {
+    if (isset($used[$d]) || isset($mine[$d]) || is_dir("$base/$d/.git")) continue;
+    $re = '#appdata/' . preg_quote($d, '#') . '\b#';
+    if (preg_match($re, $text) || preg_match($re, $keep)) continue;
+    $out[$d] = isset($stale[$d]) ? ['kind' => 'stale', 'app' => $stale[$d]] : ['kind' => 'unknown', 'app' => null];
+  }
+  ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
+  return $out;
 }
 
 // --- Appdata Backup, summarised ---------------------------------------------------------------
@@ -310,6 +440,70 @@ function post_action($action) {
       $tpls = td_meta('templates', []); $tpls[$tpl] = true; td_set_meta('templates', $tpls);
     } finally { flock($lock, LOCK_UN); fclose($lock); }
     out(['ok' => true, 'edit' => edit_url($file)]);
+  }
+  if (in_array($action, ['archive', 'unarchive', 'reinstall', 'delforever'], true)) {
+    $tpl = (string)($_POST['tpl'] ?? '');
+    if (!td_tpl_ok($tpl)) out(['error' => 'Bad name.'], 400);
+    $file = td_tpl_file($tpl);
+    $arch = td_rows('SELECT xml FROM archive WHERE tpl = :t', [':t' => $tpl]);
+    $lock = fopen(TD_RUN . '/capture.lock', 'c');
+    if (!$lock || !flock($lock, LOCK_EX)) out(['error' => 'Busy, try again.'], 503);
+    try {
+      $now = time();
+      if ($action === 'archive') {
+        if (!is_file($file)) out(['error' => 'That template is no longer in Add Container\'s list.'], 404);
+        $n = td_norm(@file_get_contents($file));
+        foreach (array_keys(td_containers() ?? []) as $c) if (strcasecmp($c, $tpl) === 0 || ($n && strcasecmp($c, $n['name']) === 0)) out(['error' => "$c still exists, so its template stays."], 409);
+        $xml = file_get_contents($file);
+        td_take($tpl, $xml, $now, 'scan');   // its newest version is in the history first
+        $st = td_db()->prepare('INSERT INTO archive (tpl, ts, xml) VALUES (:t, :ts, :x) ON CONFLICT(tpl) DO UPDATE SET ts = excluded.ts, xml = excluded.xml');
+        $st->bindValue(':t', $tpl); $st->bindValue(':ts', $now, SQLITE3_INTEGER); $st->bindValue(':x', gzcompress($xml, 9), SQLITE3_BLOB); $st->execute();
+        if (!@unlink($file)) { td_db()->exec('DELETE FROM archive WHERE tpl = ' . td_q($tpl)); out(['error' => 'Could not remove it from the flash drive.'], 500); }
+        td_add_event($now, $tpl, 'archived', ['name' => $n['name'] ?? $tpl, 'note' => 'Moved out of Add Container\'s list. Kept here, with its icon.']);
+        $t = td_meta('templates', []); unset($t[$tpl]); td_set_meta('templates', $t);
+        out(['ok' => true]);
+      }
+      if (!$arch) {
+        if ($action === 'reinstall' && is_file($file)) out(['ok' => true, 'url' => '/Docker/AddContainer?xmlTemplate=user:' . rawurlencode($file)]);
+        out(['error' => 'That template isn\'t in the archive.'], 404);
+      }
+      $xml = gzuncompress($arch[0]['xml']);
+      if ($action === 'delforever') {
+        foreach (['archive', 'versions', 'events', 'icons'] as $tb) td_db()->exec("DELETE FROM $tb WHERE tpl = " . td_q($tpl));
+        out(['ok' => true]);
+      }
+      // unarchive or reinstall: put the file back (never over one that is already there)
+      if (is_file($file)) out(['error' => 'A template with that name is already in Add Container\'s list.'], 409);
+      $tmp = TD_TEMPLATES . '/.td-' . bin2hex(random_bytes(6)) . '.tmp';
+      if (@file_put_contents($tmp, $xml) !== strlen($xml) || !@rename($tmp, $file)) { @unlink($tmp); out(['error' => 'Could not write the template to the flash drive.'], 500); }
+      td_db()->exec('DELETE FROM archive WHERE tpl = ' . td_q($tpl));
+      $n = td_norm($xml);
+      td_add_event($now, $tpl, 'unarchived', ['name' => $n['name'] ?? $tpl, 'note' => 'Back in Add Container\'s list.']);
+      $t = td_meta('templates', []); $t[$tpl] = true; td_set_meta('templates', $t);
+      out(['ok' => true, 'url' => $action === 'reinstall' ? '/Docker/AddContainer?xmlTemplate=user:' . rawurlencode($file) : null]);
+    } finally { flock($lock, LOCK_UN); fclose($lock); }
+  }
+  if ($action === 'keepfolder' || $action === 'delfolder') {
+    $name = (string)($_POST['name'] ?? '');
+    if (!isset(cleanup_candidates()[$name])) out(['error' => 'Template Deck no longer lists that folder, so it was left alone.'], 409);
+    if ($action === 'keepfolder') { $k = td_meta('keepFolders', []); $k[$name] = time(); td_set_meta('keepFolders', $k); out(['ok' => true]); }
+    $base = realpath(td_appdata());
+    $path = "$base/$name";
+    if (is_link($path) || realpath($path) === false || dirname(realpath($path)) !== $base) out(['error' => 'That folder isn\'t directly inside appdata, so it was left alone.'], 409);
+    exec('fuser -s -m ' . escapeshellarg($path) . ' 2>/dev/null', $o, $rc);
+    // delete inside out; links are removed, never followed; stays on this one file system
+    $dev = stat($path)['dev'];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    $failed = 0;
+    foreach ($it as $f) {
+      $p = $f->getPathname();
+      if (is_link($p)) { @unlink($p) || $failed++; continue; }
+      if (@lstat($p)['dev'] !== $dev) { $failed++; continue; }
+      $f->isDir() ? (@rmdir($p) || $failed++) : (@unlink($p) || $failed++);
+    }
+    if (!$failed) @rmdir($path) || $failed++;
+    td_log("appdata folder $name deleted from Template Deck" . ($failed ? " ($failed items could not be removed)" : ''));
+    out($failed ? ['error' => "Deleted, except $failed items that couldn't be removed (still in use?)."] : ['ok' => true]);
   }
   out(['error' => 'Unknown action'], 400);
 }

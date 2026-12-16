@@ -40,8 +40,8 @@ It lives under **Settings → Utilities → Template Deck**.
 - **Restore this version**: today's template is saved first, the old one is put back, and unRAID's edit page opens so *you* click Apply. Nothing restarts until you do. Every restore is recorded and has an **Undo restore** button.
 
 ### Your containers at a glance
-- One line at the top: how many are running and stopped, and whether any **should be running** (stopped, but set to start automatically) or are **not healthy**.
-- Open it for every container's icon, alphabetically: grey when stopped on purpose, an amber ring when it should be running, a red ring when it runs but doesn't work.
+- Big numbers at the top: how many are **running**, **stopped**, **should be running** (stopped, but set to start automatically; shown only when there are any) and **unhealthy**, and when the last template change was. Opening or reloading the page runs a fresh check.
+- **All containers** opens every container's icon, alphabetically: grey when stopped on purpose, an amber ring when it should be running, a red ring when it runs but doesn't work.
 - **Not healthy** means one of: its own health check fails, it keeps restarting, or its WebUI doesn't answer (checked twice in a row). Template Deck only looks; it never restarts anything by itself.
 - Click an icon (or **Actions** in a container's history) for **Start / Stop / Restart**, **WebUI**, **Logs**, **Console**, **Edit**, **History** and **Remove**. These use unRAID's own actions and windows, exactly like the Docker page.
 

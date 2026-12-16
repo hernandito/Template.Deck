@@ -4,7 +4,7 @@
 #td {
   --td-bg: #ececec; --td-panel: #ffffff; --td-soft: #f4f4f4; --td-ink: #1d1d1d; --td-ink2: #444; --td-muted: #5f5f5f;
   --td-line: #b4b4b4; --td-line2: #e3e3e3; --td-rowline: #ebebeb; --td-track: #f0f0f0; --td-hover: #f1f1f1;
-  --td-sel: #e9e9e9; --td-sel-line: #d6d6d6; --td-dark: #3a3a3a; --td-accent: #c2410c;
+  --td-sel: #e9e9e9; --td-sel-line: #d6d6d6; --td-dark: #3a3a3a; --td-accent: #c2410c; --td-band: #f2f2f2;
   --td-ok: #15803d; --td-ok-soft: #dff1e5; --td-warn: #b84d06; --td-warn-soft: #fdf0d8; --td-bad: #b91c1c; --td-bad-soft: #fff4f4;
   --td-blue: #1d4ed8; --td-blue-soft: #e3eafc; --td-tip-bg: #1d1d1d; --td-tip-ink: #fff; --td-shade: rgb(0 0 0 / .45);
   --td-display: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -18,7 +18,7 @@
 #td.td-dark {
   --td-bg: #1e1e1e; --td-panel: #2b2b2b; --td-soft: #333; --td-ink: #ececec; --td-ink2: #cfcfcf; --td-muted: #b0b0b0;
   --td-line: #4a4a4a; --td-line2: #383838; --td-rowline: #333; --td-track: #2e2e2e; --td-hover: #343434;
-  --td-sel: #3a3a3a; --td-sel-line: #4a4a4a; --td-dark: #5a5a5a; --td-accent: #ea6a2e;
+  --td-sel: #3a3a3a; --td-sel-line: #4a4a4a; --td-dark: #5a5a5a; --td-accent: #ea6a2e; --td-band: #323232;
   --td-ok: #4ade80; --td-ok-soft: #17321f; --td-warn: #e2701c; --td-warn-soft: #3b2c12; --td-bad: #f87171; --td-bad-soft: #3d1a1a;
   --td-blue: #8eb0ff; --td-blue-soft: #1c2846; --td-tip-bg: #ececec; --td-tip-ink: #1d1d1d; --td-shade: rgb(0 0 0 / .6);
 }
@@ -270,3 +270,20 @@
 #td .td-pick dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 900px) { #td .td-checks, #td .td-probs { grid-template-columns: minmax(0, 1fr); } }
 #td .td-pick dt, #td .td-pick dd { float: none !important; width: auto !important; text-align: left !important; margin: 0 !important; padding: 0 !important; }
+
+/* more graphic timeline: larger icons, each date on a faint band */
+#td .td-who .td-av { width: 32px; height: 32px; border-radius: 8px; font-size: 14px; }
+#td .td-ev .td-top { min-height: 34px; }
+#td .td-dh { background: var(--td-band); border-radius: 8px; padding: 6px 12px; margin: 2px 0 10px -6px; }
+#td .td-dh::before { left: -21px; }
+#td .td-icons-day .td-av { width: 36px; height: 36px; border-radius: 8px; font-size: 15px; }
+/* History starts: the templates first recorded that day, as tiles */
+#td .td-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+#td .td-tile { all: unset; box-sizing: border-box; cursor: pointer; display: flex !important; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px !important;
+  border: 1px solid var(--td-line2) !important; border-radius: 9px; background: var(--td-panel) !important; min-width: 0; margin: 0 !important; }
+#td .td-tile:hover { background: var(--td-hover) !important; }
+#td .td-tile:focus-visible { outline: 2px solid var(--td-blue); outline-offset: 2px; }
+#td .td-tile .td-av { width: 36px; height: 36px; border-radius: 8px; font-size: 15px; }
+#td .td-tile span.td-tn { font: 500 11.5px/1.25 var(--td-body); color: var(--td-ink2); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#td .td-start { border: 1px solid var(--td-line2); border-radius: 10px; padding: 10px 12px; background: var(--td-soft); }
+#td .td-start .td-h { display: block; }

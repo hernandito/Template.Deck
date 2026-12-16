@@ -162,10 +162,14 @@
       const dc = days.find((y) => y.day === g.day);
       if (installedDay && g.day >= installedDay && dc && dc.ctr) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false">▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running)</button><div class="td-inner"></div></div>`;
       real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
+      // the first time templates were recorded: on the oldest day this is where the history starts
       if (firsts.length && all) {
-        html += `<div class="td-ev"><div class="td-top"><span class="td-t">${hm(firsts[0].ts)}</span><span class="td-h">History starts · ${plural(firsts.length, 'template')}</span></div>
-          <div class="td-notep">${esc(firsts[0].data.note || '')}</div>
-          <div class="td-acc"><button type="button" aria-expanded="false">▸ <b>Show them</b></button><div class="td-inner"><div class="td-icons-day">${firsts.map((e) => `<button type="button" class="td-who" data-sel="${esc(e.tpl)}" data-tip="${esc(e.name)}">${av(e.tpl)}</button>`).join('')}</div></div></div></div>`;
+        const oldest = !more && g === groups[groups.length - 1];
+        const src = (firsts[0].data.note || '').match(/^From (.+?)\.?$/);
+        const where = src ? `in ${src[1]}` : 'when Template Deck was installed';
+        html += `<div class="td-ev"><div class="td-start"><div class="td-top"><span class="td-t">${hm(firsts[0].ts)}</span><span class="td-h">${oldest ? 'History starts here' : plural(firsts.length, 'new template')}</span></div>
+          <div class="td-notep">${plural(firsts.length, 'template')} found ${esc(where)}.${oldest ? ' Every change after this is recorded; nothing earlier can be recovered.' : ''}</div>
+          <div class="td-tiles">${firsts.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map((e) => `<button type="button" class="td-tile" data-sel="${esc(e.tpl)}" data-tip="Open ${esc(e.name)}'s history">${av(e.tpl)}<span class="td-tn">${esc(e.name)}</span></button>`).join('')}</div></div></div>`;
       } else firsts.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
       if (!all && otherNames(g.day).length) html += `<div class="td-acc" data-also="${g.day}"><button type="button" aria-expanded="false">▸ Also changed this day: <b>${esc(otherNames(g.day).join(', '))}</b></button><div class="td-inner"></div></div>`;
       html += '</li>';
@@ -371,14 +375,14 @@
     checks.unused.forEach((u) => { dupNames[u.name.toLowerCase()] = (dupNames[u.name.toLowerCase()] || 0) + 1; });
     const label = (u) => esc(u.name) + (dupNames[u.name.toLowerCase()] > 1 ? ` (${esc(u.file)})` : '');
     const stale = checks.folders.filter((f) => f.kind === 'stale'), unk = checks.folders.filter((f) => f.kind !== 'stale');
-    $('td-checks').innerHTML =
+    $('td-checks').innerHTML = (probs ?
       `<section class="td-card td-wide"><h4>Problems in your templates <span class="td-cnt${probs ? ' td-bad' : ''}">${probs}</span></h4><div class="td-probs">
         <div><div class="td-sub2" style="color:var(--td-warn)">Port used twice</div><p>Only one of the two can run at a time. unRAID doesn't warn about this when you add a container.</p>
           ${checks.ports.length ? checks.ports.map((p) => `<div class="td-it"><span><span class="td-fn">${esc(p.containers.join(' ↔ '))}</span><small>host port ${esc(p.port)} in each</small></span><span data-tip="Opens unRAID's edit page for ${esc(p.containers[1])} so you can change its port." class="td-tr"><button type="button" class="td-btn td-sm" data-act="editctr" data-c="${esc(p.containers[1])}">Edit</button></span></div>`).join('') : '<div class="td-it"><span class="td-none">None: every container has its own ports.</span></div>'}</div>
         <div><div class="td-sub2" style="color:var(--td-bad)">Folder that doesn't exist</div><p>Docker would create it empty at start, so the app looks like it lost its data, or writes to the wrong place.</p>
           ${checks.missing.length ? checks.missing.map((m) => `<div class="td-it"><span><span class="td-fn">${esc(m.container)}</span><small>${esc(m.path)} → ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="td-tr"><a class="td-btn td-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="td-it"><span class="td-none">None: every folder your containers use exists.</span></div>'}</div>
-      </div></section>
-      <section class="td-card"><h4>Templates with no container <span class="td-cnt">${checks.unused.length}</span></h4>
+      </div></section>` : '') +
+      `<section class="td-card"><h4>Templates with no container <span class="td-cnt">${checks.unused.length}</span></h4>
         <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>
         <select class="td-pickdd" id="td-tsel" aria-label="Pick a template"><option value="" selected disabled>Pick a template…</option>
           ${inList.length ? `<optgroup label="In Add Container's list (${inList.length})">${inList.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}

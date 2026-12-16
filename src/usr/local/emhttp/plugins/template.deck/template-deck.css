@@ -272,12 +272,16 @@
 #td .td-pick dt, #td .td-pick dd { float: none !important; width: auto !important; text-align: left !important; margin: 0 !important; padding: 0 !important; }
 
 /* more graphic timeline: larger icons, each date on a faint band */
-#td .td-who .td-av { width: 32px; height: 32px; border-radius: 8px; font-size: 14px; }
-#td .td-ev .td-top { min-height: 34px; }
+#td .td-who .td-av { width: 42px; height: 42px; border-radius: 10px; font-size: 18px; }
+#td .td-who { gap: 10px; }
+#td .td-ev .td-top { min-height: 44px; }
+#td .td-ev::before { top: 16px; }
 /* the time sits at the far right of the line, so each change starts with its icon */
 #td .td-ev .td-top .td-t { order: 9; margin-left: auto; padding-left: 12px; }
-#td .td-dh { background: var(--td-band); border-radius: 8px; padding: 6px 12px; margin: 2px 0 10px -6px; }
-#td .td-dh::before { left: -21px; }
+/* the band starts at the timeline's left edge and runs under the day's dot */
+#td .td-dh { background: var(--td-band); border-radius: 8px; padding: 6px 12px 6px 38px; margin: 2px 0 10px -32px; }
+#td .td-dh::before { left: 5px; box-shadow: none; }
+#td.td-dark .td-dh::before { background: var(--td-muted); }
 #td .td-icons-day .td-av { width: 36px; height: 36px; border-radius: 8px; font-size: 15px; }
 /* History starts: the templates first recorded that day, as tiles */
 #td .td-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 8px 0 4px; }

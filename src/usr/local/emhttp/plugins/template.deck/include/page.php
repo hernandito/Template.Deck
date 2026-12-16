@@ -29,20 +29,20 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
     <main class="td-right">
       <section class="td-panel td-ov" id="td-ov">
         <div class="td-ovrow">
-          <button type="button" class="td-sum" id="td-ovbtn" aria-expanded="false" aria-controls="td-grid" hidden><span class="td-tw" id="td-ovsum"></span><span class="td-chev" aria-hidden="true">▾</span></button>
+          <div class="td-stats" id="td-stats"></div>
           <span class="td-grow"></span>
-          <div class="td-stat"><b id="td-n">—</b><span>containers</span></div>
-          <div class="td-stat"><b id="td-lastc">—</b><span id="td-lastc-s">last change</span></div>
-          <button type="button" class="td-btn td-tr" id="td-check" data-tip="Look for template changes now. Changes are also caught automatically within seconds of a save.">Check now</button>
+          <button type="button" class="td-btn" id="td-ovbtn" aria-expanded="false" aria-controls="td-ovbody" hidden>All containers <span class="td-chev" aria-hidden="true">▾</span></button>
         </div>
-        <div class="td-grid" id="td-grid"></div>
-        <div class="td-legend"><span>Colour: running</span><span>Grey: stopped on purpose</span><span class="td-lw">Amber ring: stopped, but set to start automatically</span><span class="td-lb">Red ring: running, but not healthy</span></div>
+        <div class="td-fold" id="td-ovbody"><div>
+          <div class="td-grid" id="td-grid"></div>
+          <div class="td-legend"><span>Colour: running</span><span>Grey: stopped on purpose</span><span class="td-lw">Amber ring: stopped, but set to start automatically</span><span class="td-lb">Red ring: running, but not healthy</span></div>
+        </div></div>
       </section>
       <section class="td-panel td-bk" id="td-bk" hidden></section>
       <section class="td-panel td-tlp" id="td-tlp" aria-live="polite"><div class="td-empty">Loading…</div></section>
       <section class="td-panel td-tc" id="td-tc" hidden>
         <button type="button" class="td-sum" id="td-tcbtn" aria-expanded="false" aria-controls="td-checks"><span class="td-tw" id="td-tcsum"><b class="td-tch">Template check</b></span><span class="td-chev" aria-hidden="true">▾</span></button>
-        <div class="td-checks" id="td-checks"></div>
+        <div class="td-fold"><div><div class="td-checks" id="td-checks"></div></div></div>
       </section>
     </main>
   </div>

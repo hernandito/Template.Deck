@@ -49,8 +49,8 @@
     if (it && it.icon) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(it.tpl)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
     return `<span class="td-av ${cls}">${letter}</span>`;
   };
-  // All changes: a soft tile with a history clock (the plugin's own symbol)
-  const allSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
+  // All changes: a soft tile with an asterisk ("everything")
+  const allSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8"/></svg>';
   const allIcon = `<span class="td-av td-allic">${allSvg}</span>`;
 
   // ---- side menu ----
@@ -67,12 +67,19 @@
       (gone.length ? `<div class="td-grp">Deleted · ${gone.length}</div>` + gone.map(row).join('') + (liveShown.length ? `<div class="td-divider"></div><div class="td-grp">Containers · ${liveShown.length}</div>` : '') : '') +
       liveShown.map(row).join('') + (gone.length + liveShown.length ? '' : '<div class="td-empty">No container matches.</div>');
   }
+  // the big numbers at the top: running, stopped, (should be running), unhealthy, last change
+  const stat = (n, label, cls = '', tip = '') => `<div class="td-st ${cls}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${n}</b><span>${label}</span></div>`;
   function renderHead() {
-    const n = list.filter((c) => c.state !== 'gone').length;
-    $('td-n').textContent = n;
     const lastC = list.reduce((a, c) => (c.last && (!a || c.last > a.last) ? c : a), null);
-    $('td-lastc').textContent = lastC ? when(lastC.last) : '—';
-    $('td-lastc-s').textContent = lastC ? 'last change · ' + lastC.name : 'last change';
+    let h = '';
+    if (ov && !ov.error) {
+      h += stat(ov.running, 'running', 'td-st-ok');
+      h += stat(ov.stopped, 'stopped');
+      if (ov.amber) h += stat(ov.amber, 'should be running', 'td-st-warn', 'Stopped, but set to start automatically.');
+      h += stat(ov.sick, 'unhealthy', ov.sick ? 'td-st-bad' : '', 'Running, but its own health check fails, it keeps restarting, or its WebUI doesn\'t answer.');
+    } else h += stat(list.filter((c) => c.state !== 'gone').length, 'containers');
+    h += `<div class="td-st td-st-last"><b>${lastC ? esc(when(lastC.last)) : '—'}</b><span>last change${lastC ? ' · ' + esc(lastC.name) : ''}</span></div>`;
+    $('td-stats').innerHTML = h;
   }
 
   // ---- the backup strip ----
@@ -164,7 +171,7 @@
       const dc = days.find((y) => y.day === g.day);
       // days before installation come from that night's backup log or Docker Reports snapshot
       const early = installedDay && g.day < installedDay;
-      const acc = dc && dc.ctr ? `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}>▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="td-inner"></div></div>` : '';
+      const acc = dc && dc.ctr ? `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}><span class="td-car">▸</span> <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="td-fold"><div><div class="td-inner"></div></div></div></div>` : '';
       html += `<li data-day="${g.day}"><div class="td-dh"><div class="td-dl"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>${acc}</div>`;
       real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
       // the first time templates were recorded: on the oldest day this is where the history starts
@@ -176,7 +183,7 @@
           <div class="td-notep">${plural(firsts.length, 'template')} found ${esc(where)}.${oldest ? ' Every change after this is recorded; nothing earlier can be recovered.' : ''}</div>
           <div class="td-tiles">${firsts.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map((e) => `<button type="button" class="td-tile" data-sel="${esc(e.tpl)}" data-tip="Open ${esc(e.name)}'s history">${av(e.tpl)}<span class="td-tn">${esc(e.name)}</span></button>`).join('')}</div></div></div>`;
       } else firsts.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
-      if (!all && otherNames(g.day).length) html += `<div class="td-acc" data-also="${g.day}"><button type="button" aria-expanded="false">▸ Also changed this day: <b>${esc(otherNames(g.day).join(', '))}</b></button><div class="td-inner"></div></div>`;
+      if (!all && otherNames(g.day).length) html += `<div class="td-acc" data-also="${g.day}"><button type="button" aria-expanded="false"><span class="td-car">▸</span> Also changed this day: <b>${esc(otherNames(g.day).join(', '))}</b></button><div class="td-fold"><div><div class="td-inner"></div></div></div></div>`;
       html += '</li>';
     });
     if (more) html += `<li class="td-more"><button type="button" class="td-btn td-sm" data-act="more">Show older</button></li>`;
@@ -226,12 +233,15 @@
     root.querySelectorAll('.td-day').forEach((b) => b.classList.toggle('td-on', b.dataset.day === day));
     if (li) li.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
+  // replays the ease-in on something just redrawn by a click (not by the background refresh)
+  const play = (el) => { if (!el) return; el.classList.remove('td-anim'); void el.offsetWidth; el.classList.add('td-anim'); };
   async function select(tpl) {
     sel = tpl;
     renderList();
-    $('td-tlp').innerHTML = '<div class="td-empty">Loading…</div>';
-    await loadEvents(true);
-    renderTimeline();
+    const p = $('td-tlp');
+    p.classList.add('td-busy');   // the old history dims while the new one loads
+    try { await loadEvents(true); renderTimeline(); } finally { p.classList.remove('td-busy'); }
+    play(p);
   }
 
   // ---- windows ----
@@ -315,14 +325,14 @@
   const webuiOf = (c) => c.webui ? c.webui.replace('[IP]', c.ip || location.hostname) : '';
   function renderOverview() {
     const box = $('td-ov');
-    // the strip always shows (it holds Check now); only its container summary needs Docker
+    // the strip always shows (it holds the numbers); only the container grid needs Docker
+    renderHead();
     if (!ov || ov.error) { $('td-ovbtn').hidden = true; box.classList.remove('td-open'); return; }
     $('td-ovbtn').hidden = false;
     let open = false;
     try { open = localStorage.getItem('td-ov-open') === '1'; } catch (e) { /* private window */ }
     box.classList.toggle('td-open', open);
     $('td-ovbtn').setAttribute('aria-expanded', open);
-    $('td-ovsum').innerHTML = `<b>${ov.running}</b> running · <b>${ov.stopped}</b> stopped` + (ov.amber ? ` · <b class="td-w">${ov.amber} should be running</b>` : '') + (ov.sick ? ` · <b class="td-r">${ov.sick} not healthy</b>` : '');
     $('td-grid').innerHTML = ov.containers.map((c) => {
       const cls = c.level === 'sick' ? 'td-sick' : c.level === 'amber' ? 'td-off td-amber' : c.state !== 'running' ? 'td-off' : '';
       const tip = c.name + (c.level === 'ok' ? (c.state === 'running' ? '' : ' · stopped') : ' · ' + c.why[0].replace(/\.$/, ''));
@@ -457,7 +467,6 @@
     if (acc) {
       const a = acc.parentElement, open = a.classList.toggle('td-open');
       acc.setAttribute('aria-expanded', open);
-      acc.innerHTML = acc.innerHTML.replace(/^[▸▾]/, open ? '▾' : '▸');
       const inner = a.querySelector('.td-inner');
       if (open && a.dataset.dayctr && !inner.dataset.done) {
         inner.dataset.done = 1; inner.textContent = 'Loading…';
@@ -555,7 +564,7 @@
     if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(r.dataset.sel); }
   });
   root.addEventListener('change', (e) => { if (e.target.id === 'td-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
-  $('td-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); });
+  $('td-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); play($('td-list')); });
   $('td-tcbtn').addEventListener('click', () => {
     const open = $('td-tc').classList.toggle('td-open');
     $('td-tcbtn').setAttribute('aria-expanded', open);
@@ -574,14 +583,19 @@
     hideDel = e.target.checked; $('td-chipgone').disabled = hideDel;
     if (hideDel && filt === 'gone') filt = 'all';
     root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x.dataset.f === filt));
-    renderList();
+    renderList(); play($('td-list'));
   });
-  root.querySelectorAll('.td-chip').forEach((c) => c.addEventListener('click', () => { if (c.disabled) return; filt = c.dataset.f; root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x === c)); renderList(); }));
-  $('td-check').addEventListener('click', async (e) => {
-    const b = e.currentTarget; b.disabled = true; b.textContent = 'Checking…';
-    try { await post({ action: 'check' }); await refresh(); toast('Checked.'); } catch (err) { toast(err.message); }
-    b.disabled = false; b.textContent = 'Check now';
-  });
+  root.querySelectorAll('.td-chip').forEach((c) => c.addEventListener('click', () => { if (c.disabled) return; filt = c.dataset.f; root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x === c)); renderList(); play($('td-list')); }));
+  // opening (or reloading) the page runs a fresh check in the background, so a reload is all it takes
+  // to be current; the page shows what it already knows first, then updates if anything changed
+  async function checkOnOpen() {
+    const sig = (cs) => JSON.stringify(cs.map((c) => [c.tpl, c.last, c.state, c.icon]));
+    const was = sig(list);
+    try { await post({ action: 'check' }); } catch (e) { return; }
+    const l = await get('a=list').catch(() => null);
+    if (l && sig(l.containers) !== was) await refresh();
+    else await refreshOverview();
+  }
   // a save made elsewhere shows up here without reloading the page
   setInterval(async () => {
     if (document.hidden || !shade.hidden) return;
@@ -592,5 +606,5 @@
     } catch (e) { /* next time */ }
   }, 60000);
 
-  refresh();
+  refresh().then(checkOnOpen);
 })();

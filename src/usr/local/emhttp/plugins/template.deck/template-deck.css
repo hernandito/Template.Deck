@@ -282,6 +282,9 @@
 #td .td-dh { background: var(--td-band); border-radius: 8px; padding: 6px 12px 6px 38px; margin: 2px 0 10px -32px; }
 #td .td-dh::before { left: 5px; box-shadow: none; }
 #td.td-dark .td-dh::before { background: var(--td-muted); }
+/* several changes on one day: a faint line between them */
+#td .td-ev + .td-ev { border-top: 1px solid var(--td-rowline); padding-top: 12px; }
+#td .td-ev + .td-ev::before { top: 28px; }
 #td .td-icons-day .td-av { width: 36px; height: 36px; border-radius: 8px; font-size: 15px; }
 /* History starts: the templates first recorded that day, as tiles */
 #td .td-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 8px 0 4px; }

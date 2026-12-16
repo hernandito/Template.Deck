@@ -351,20 +351,36 @@
       : c.level === 'amber' ? '<span class="td-pill td-p-warn">stopped · set to start automatically</span>' : '<span class="td-pill td-p-gray">stopped</span>';
     const why = c.why.length ? `<div class="td-why td-${c.level === 'sick' ? 'sick' : 'amber'}"><b>${c.level === 'sick' ? (run ? 'Running, but not working.' : 'Not working.') : 'Should be running.'}</b><ul>${c.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
       <div style="color:var(--td-muted);margin-top:4px">${c.level === 'sick' ? 'Look at its logs first, then try Restart.' : 'Start it, or turn off its autostart if it should stay stopped.'}</div></div>` : '';
-    const b = (attr, label, tip, cls = '', dis = false) => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn ${cls}" ${attr}${dis ? ' disabled' : ''}>${label}</button></span>`;
-    openWin(`<div class="td-cpop"><div class="td-ct">${av(c.name, 'td-xl' + (run ? '' : ' td-grey'))}<div><b id="td-wh">${esc(c.name)}</b>${pill}
-      <div style="font:12px var(--td-mono);color:var(--td-muted);margin-top:4px;overflow-wrap:anywhere">${esc(c.image)}</div></div></div>${why}
-      <div class="td-secl">Run</div><div class="td-agrid">${run
-        ? b(`data-act="cact" data-a="stop" data-c="${esc(c.name)}"`, 'Stop', 'Stops the container.') + b(`data-act="cact" data-a="restart" data-c="${esc(c.name)}"`, 'Restart', 'Stops it and starts it again.')
-        : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, 'Start', 'Starts the container.', 'td-go')}</div>
-      <div class="td-secl">Open</div><div class="td-agrid">
-        ${web && run ? `<span data-tip="Opens the app's web page in a new tab."><a class="td-btn" href="${esc(web)}" target="_blank" rel="noopener">WebUI</a></span>` : b('', 'WebUI', web ? 'Start the container first.' : 'This container has no WebUI.', '', true)}
-        ${b(`data-act="logs" data-c="${esc(c.name)}"`, 'Logs', 'Opens unRAID\'s log window for this container.')}
-        ${b(`data-act="console" data-c="${esc(c.name)}" data-sh="${esc(c.shell)}"`, 'Console', run ? 'Opens unRAID\'s console window inside this container.' : 'Start the container first.', '', !run)}</div>
-      <div class="td-secl">Manage</div><div class="td-agrid">
-        ${c.edit ? `<span data-tip="Opens unRAID's edit page for this container."><a class="td-btn" href="${esc(c.edit)}">Edit</a></span>` : b('', 'Edit', 'Its template is missing, so unRAID can\'t edit it.', '', true)}
-        ${b(`data-sel="${esc(c.tpl)}"`, 'History', 'Shows this container\'s template history.')}
-        ${b(`data-act="rmask" data-c="${esc(c.name)}"`, 'Remove…', 'Removes the container after a confirmation. Its template is kept.')}</div>
+    // small line icons, one per action
+    const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const I = {
+      start: ic('<path d="M7 4.5v15l12-7.5z"/>'), stop: ic('<rect x="6" y="6" width="12" height="12" rx="1.5"/>'),
+      restart: ic('<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5"/><path d="M20 3.5v5h-5"/>'),
+      web: ic('<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+      logs: ic('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/>'),
+      console: ic('<path d="M5 8l4 4-4 4"/><path d="M12 17h7"/>'),
+      history: ic('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'),
+      edit: ic('<path d="M15 5l4 4L8 20H4v-4z"/>'),
+      remove: ic('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>'),
+    };
+    const b = (attr, icon, label, tip, cls = '', dis = false) => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn ${cls}" ${attr}${dis ? ' disabled' : ''}>${icon}${label}</button></span>`;
+    const a = (href, icon, label, tip, ext) => `<span data-tip="${esc(tip)}"><a class="td-btn" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${icon}${label}</a></span>`;
+    openWin(`<div class="td-cpop"><div class="td-ct">${av(c.name, 'td-xl' + (run ? '' : ' td-grey'))}<div class="td-ctx"><b id="td-wh">${esc(c.name)}</b>${pill}
+      <div class="td-cimg">${esc(c.image)}</div></div></div>${why}
+      <div class="td-acts">
+        <span class="td-al">Run</span>${run
+          ? b(`data-act="cact" data-a="stop" data-c="${esc(c.name)}"`, I.stop, 'Stop', 'Stops the container.') + b(`data-act="cact" data-a="restart" data-c="${esc(c.name)}"`, I.restart, 'Restart', 'Stops it and starts it again.')
+          : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, I.start, 'Start', 'Starts the container.', 'td-go') + b('', I.restart, 'Restart', 'Start the container first.', '', true)}
+        <span class="td-al">Open</span>
+          ${web && run ? a(web, I.web, 'WebUI', 'Opens the app\'s web page in a new tab.', true) : b('', I.web, 'WebUI', web ? 'Start the container first.' : 'This container has no WebUI.', '', true)}
+          ${b(`data-act="logs" data-c="${esc(c.name)}"`, I.logs, 'Logs', 'Opens unRAID\'s log window for this container.')}
+        <span></span>
+          ${b(`data-act="console" data-c="${esc(c.name)}" data-sh="${esc(c.shell)}"`, I.console, 'Console', run ? 'Opens unRAID\'s console window inside this container.' : 'Start the container first.', '', !run)}
+          ${b(`data-sel="${esc(c.tpl)}"`, I.history, 'History', 'Shows this container\'s template history.')}
+        <span class="td-al">Manage</span>
+          ${c.edit ? a(c.edit, I.edit, 'Edit', 'Opens unRAID\'s edit page for this container.') : b('', I.edit, 'Edit', 'Its template is missing, so unRAID can\'t edit it.', '', true)}
+          ${b(`data-act="rmask" data-c="${esc(c.name)}"`, I.remove, 'Remove…', 'Removes the container after a confirmation. Its template is kept.', 'td-danger')}
+      </div>
       <div class="td-wbtns"><button type="button" class="td-btn" data-close>Close</button></div></div>`);
   }
   // unRAID's own container actions (the same request its Docker page sends)

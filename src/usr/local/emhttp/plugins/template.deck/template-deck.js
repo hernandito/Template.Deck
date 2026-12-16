@@ -158,11 +158,12 @@
     groups.forEach((g) => {
       const real = g.evs.filter((e) => e.kind !== 'first');
       const firsts = g.evs.filter((e) => e.kind === 'first');
-      html += `<li data-day="${g.day}"><div class="td-dh"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>`;
+      // the date band: the date, then "Containers on this day" as a second line that opens inside it
       const dc = days.find((y) => y.day === g.day);
       // days before installation come from that night's backup log or Docker Reports snapshot
       const early = installedDay && g.day < installedDay;
-      if (dc && dc.ctr) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}>▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="td-inner"></div></div>`;
+      const acc = dc && dc.ctr ? `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}>▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="td-inner"></div></div>` : '';
+      html += `<li data-day="${g.day}"><div class="td-dh"><div class="td-dl"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>${acc}</div>`;
       real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
       // the first time templates were recorded: on the oldest day this is where the history starts
       if (firsts.length && all) {

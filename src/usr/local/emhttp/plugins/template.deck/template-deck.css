@@ -135,9 +135,12 @@
 #td .td-tline > li::before { content: ""; position: absolute; left: -21px; top: 0; bottom: 0; width: 2px; background: var(--td-line); }
 #td .td-tline > li:first-child::before { top: 12px; }
 #td .td-tline > li:last-of-type::before { bottom: auto; height: 14px; }
-#td .td-dh { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; position: relative; min-height: 24px; }
-#td .td-dh::before { content: ""; position: absolute; left: -27px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--td-dark); box-shadow: 0 0 0 3px var(--td-panel); z-index: 1; box-sizing: border-box; }
-#td .td-dh b { font: 700 14px var(--td-display); }
+#td .td-dh { display: block; margin: 0 0 8px; position: relative; }
+#td .td-dl { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+/* the dot stays level with the date, even when the band opens */
+#td .td-dh::before { content: ""; position: absolute; left: -27px; top: 18px; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--td-dark); box-shadow: 0 0 0 3px var(--td-panel); z-index: 1; box-sizing: border-box; }
+#td .td-dl b { font: 700 14px var(--td-display); }
+#td .td-dh .td-dayacc { margin: 2px 0 2px; }
 #td .td-dh .td-n { font-size: 12px; color: var(--td-muted); }
 #td .td-ev { position: relative; padding: 0 0 14px; }
 #td .td-ev::before { content: ""; position: absolute; left: -26px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--td-panel); border: 2px solid var(--td-muted); z-index: 1; box-sizing: border-box; }

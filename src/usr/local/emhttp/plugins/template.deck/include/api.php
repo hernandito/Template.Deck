@@ -25,17 +25,20 @@ function out($d, $code = 200) {
   echo json_encode($d, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
   exit;
 }
-function name_of($tpl) {
-  static $names = null;
-  if ($names === null) {
-    $names = [];
+// Each template's name and image, from its newest version.
+function latest_info() {
+  static $info = null;
+  if ($info === null) {
+    $info = [];
     foreach (td_rows('SELECT tpl, xml FROM versions v WHERE id = (SELECT max(id) FROM versions WHERE tpl = v.tpl)') as $r) {
       $n = td_norm(gzuncompress($r['xml']));
-      $names[$r['tpl']] = $n && $n['name'] !== '' ? $n['name'] : $r['tpl'];
+      $info[strtolower($r['tpl'])] = ['name' => $n && $n['name'] !== '' ? $n['name'] : $r['tpl'], 'image' => $n['fields']['Repository'] ?? ''];
     }
   }
-  return $names[$tpl] ?? $tpl;
+  return $info;
 }
+function name_of($tpl) { return latest_info()[strtolower($tpl)]['name'] ?? $tpl; }
+function image_of($tpl) { return latest_info()[strtolower($tpl)]['image'] ?? ''; }
 
 $a = $_GET['a'] ?? '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') post_action($_POST['action'] ?? '');
@@ -65,7 +68,7 @@ case 'list':
     $list[] = [
       'tpl' => $cn ?? $t, 'name' => $cn ?? name_of($t), 'state' => $cn ? $ctr[$cn] : 'gone',
       'template' => isset($tplLower[$k]), 'auto' => $cn ? isset($auto[$cn]) : false,
-      'last' => $last[$k] ?? null, 'icon' => isset($icons[$k]),
+      'last' => $last[$k] ?? null, 'icon' => isset($icons[$k]), 'image' => image_of($t),
     ];
   }
   usort($list, fn($x, $y) => strcasecmp($x['name'], $y['name']));
@@ -116,6 +119,9 @@ case 'days':
     if (!in_array($nm, $d['names'])) $d['names'][] = $nm;
   }
   unset($d);
+  // how many containers existed, and ran, on each recorded day
+  foreach (td_rows("SELECT day, count(*) AS n, sum(state = 'running') AS run FROM days GROUP BY day") as $r)
+    if (isset($days[$r['day']])) { $days[$r['day']]['ctr'] = (int)$r['n']; $days[$r['day']]['run'] = (int)$r['run']; }
   out(['days' => array_values($days)]);
 
 case 'dayctr':

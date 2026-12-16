@@ -5,6 +5,7 @@ if (!isset($display)) return;
 $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 'light';
 ?>
 <style>#td { visibility: hidden; }</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link type="text/css" rel="stylesheet" href="<?autov('/plugins/template.deck/template-deck.css')?>">
 
 <div id="td" class="td-<?=$tdTheme?>">
@@ -14,9 +15,8 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
     <span class="td-grow"></span>
     <div class="td-stat"><b id="td-n">—</b><span>containers</span></div>
     <div class="td-stat"><b id="td-lastc">—</b><span id="td-lastc-s">last change</span></div>
-    <button type="button" class="td-btn td-tr" id="td-check" data-tip="Looks for template changes now. Saves are also picked up automatically within seconds.">Check now</button>
+    <button type="button" class="td-btn td-tr" id="td-check" data-tip="Look for template changes now. Changes are also caught automatically within seconds of a save.">Check now</button>
   </header>
-  <div class="td-note" id="td-note" hidden></div>
 
   <div class="td-body">
     <aside class="td-panel td-side" aria-label="Containers">

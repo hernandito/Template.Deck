@@ -48,7 +48,7 @@
     if (it && it.icon) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(it.tpl)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
     return `<span class="td-av ${cls}">${letter}</span>`;
   };
-  const allIcon = '<span class="td-av"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>';
+  const allIcon = '<span class="td-av">★</span>';
 
   // ---- side menu ----
   function renderList() {
@@ -70,11 +70,6 @@
     const lastC = list.reduce((a, c) => (c.last && (!a || c.last > a.last) ? c : a), null);
     $('td-lastc').textContent = lastC ? when(lastC.last) : '—';
     $('td-lastc-s').textContent = lastC ? 'last change · ' + lastC.name : 'last change';
-    const note = $('td-note');
-    if (info.since) {
-      note.hidden = !(info.installed && info.installed > Date.now() / 1000 - 7 * 86400);
-      note.innerHTML = `History starts on <b>${esc(dayLabel(dayOf(info.since)))}</b>: the oldest Appdata Backup set or Docker Reports snapshot found when Template Deck was installed. Versions from before that can't be recovered.`;
-    }
   }
 
   // ---- the backup strip ----
@@ -101,7 +96,20 @@
     change: 'Template changed', first: 'First seen', added: 'Template saved', restored: 'Restored', template_removed: 'Template removed',
     installed: 'Container installed', removed: 'Container removed', autostart: 'Autostart', autoupdate: 'Auto-update',
   };
-  const headline = (e) => e.kind === 'autostart' || e.kind === 'autoupdate' ? `${KIND[e.kind]} turned ${e.data.on ? 'on' : 'off'}` : (KIND[e.kind] || e.kind);
+  // "Path changed", "Paths changed", "Image tag changed", "Port added"…; "Settings changed" when mixed
+  const NOUN = { Image: ['Image tag', 'Image tag'], 'Extra parameters': ['Extra parameters', 'Extra parameters'], 'Post arguments': ['Post arguments', 'Post arguments'] };
+  function changeTitle(cs) {
+    if (!cs || !cs.length) return 'Template changed';
+    const base = (l) => l.replace(/^(Added|Removed) /, '').replace(/ mode$/, '').replace(/^./, (x) => x.toUpperCase());
+    const nouns = [...new Set(cs.map((c) => base(c.label)))];
+    if (nouns.length > 1) return 'Settings changed';
+    const n = nouns[0], many = cs.length > 1;
+    const word = NOUN[n] ? NOUN[n][many ? 1 : 0] : many ? n + 's' : n;
+    const kinds = [...new Set(cs.map((c) => c.kind))];
+    return `${word} ${kinds.length === 1 && kinds[0] === 'add' ? 'added' : kinds.length === 1 && kinds[0] === 'remove' ? 'removed' : 'changed'}`;
+  }
+  const headline = (e) => e.kind === 'autostart' || e.kind === 'autoupdate' ? `${KIND[e.kind]} turned ${e.data.on ? 'on' : 'off'}`
+    : e.kind === 'change' ? changeTitle(e.data.changes) : (KIND[e.kind] || e.kind);
   const val = (s) => s === '' || s == null ? '<span class="td-arr">(empty)</span>' : `<code>${esc(s)}</code>`;
   const or = (s, cls) => s === '' || s == null ? '<span class="td-arr">(empty)</span>' : `<span class="${cls}">${esc(s)}</span>`;
   const changeList = (cs) => !cs || !cs.length ? '' : '<ul class="td-ch">' + cs.map((c) => {
@@ -114,13 +122,15 @@
   const newest = {};   // tpl -> newest version id (no Restore button on what is already the template)
   function evButtons(e) {
     if (!e.version) return '';
+    // the newest version is already the template: Compare and Restore stay visible but can't be used
     const isNow = newest[e.tpl.toLowerCase()] === e.version;
+    const dis = isNow ? ' disabled' : '';
     return `<div class="td-btns">
-      <button type="button" class="td-btn td-sm td-tl" data-act="view" data-v="${e.version}" data-tip="Shows the whole template as it was after this: ports, paths, variables and extra parameters.">View this version</button>
-      ${isNow ? '' : `<button type="button" class="td-btn td-sm" data-act="cmp" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-tip="Shows this version and today's side by side, with the differences highlighted.">Compare with today</button>`}
-      <a class="td-btn td-sm" href="${API}?a=xml&amp;id=${e.version}" download data-tip="Saves this version as an .xml file.">Download .xml</a>
-      ${e.kind === 'restored' && e.prev ? `<button type="button" class="td-btn td-sm" data-act="undo" data-ev="${e.id}" data-tpl="${esc(e.tpl)}" data-tip="Puts back the version from before this restore. It shows up here as another entry.">Undo restore</button>` : ''}
-      ${isNow ? '' : `<button type="button" class="td-btn td-sm" data-act="restore" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-ts="${e.ts}" data-tip="Makes this the template again (today's is saved first), then opens unRAID's edit page for you to apply it.">Restore this version</button>`}
+      <button type="button" class="td-btn td-sm td-tl" data-act="view" data-v="${e.version}" data-tip="Shows the whole template as it was after this change: ports, paths, variables and extra parameters.">View this version</button>
+      <span data-tip="${isNow ? 'This is the current template.' : 'Shows this version and today\'s side by side. Rows that differ are highlighted.'}"><button type="button" class="td-btn td-sm" data-act="cmp" data-v="${e.version}" data-tpl="${esc(e.tpl)}"${dis}>Compare with today</button></span>
+      <a class="td-btn td-sm" href="${API}?a=xml&amp;id=${e.version}" download data-tip="Saves this version as an .xml file straight away.">Download .xml</a>
+      ${e.kind === 'restored' && e.prev ? `<button type="button" class="td-btn td-sm" data-act="undo" data-ev="${e.id}" data-tpl="${esc(e.tpl)}" data-tip="Puts back the version from before this restore. Logged here as another entry.">Undo restore</button>`
+        : `<span data-tip="${isNow ? 'This is the current template.' : 'Makes this the template again (today\'s is saved first), then opens unRAID\'s edit page for you to apply.'}"><button type="button" class="td-btn td-sm" data-act="restore" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-ts="${e.ts}"${dis}>Restore this version</button></span>`}
     </div>`;
   }
   function evBody(e, all) {
@@ -147,7 +157,8 @@
       const real = g.evs.filter((e) => e.kind !== 'first');
       const firsts = g.evs.filter((e) => e.kind === 'first');
       html += `<li data-day="${g.day}"><div class="td-dh"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>`;
-      if (installedDay && g.day >= installedDay) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false">▸ <b>Containers on this day</b></button><div class="td-inner"></div></div>`;
+      const dc = days.find((y) => y.day === g.day);
+      if (installedDay && g.day >= installedDay && dc && dc.ctr) html += `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false">▸ <b>Containers on this day</b> (${dc.ctr} · ${dc.run} running)</button><div class="td-inner"></div></div>`;
       real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
       if (firsts.length && all) {
         html += `<div class="td-ev"><div class="td-top"><span class="td-t">${hm(firsts[0].ts)}</span><span class="td-h">History starts · ${plural(firsts.length, 'template')}</span></div>
@@ -161,8 +172,8 @@
     if (!groups.length) html = '<li><div class="td-empty">Nothing recorded yet.</div></li>';
 
     const head = all
-      ? `<div class="td-thead"><span class="td-av td-lg">${allIcon.replace('<span class="td-av">', '').replace('</span>', '')}</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
-      : `<div class="td-thead">${av(c || sel, 'td-lg' + (c && c.state !== 'running' ? ' td-grey' : ''))}<div class="td-grow"><h3 class="td-c">${esc(c ? c.name : sel)}</h3><div class="td-meta">${state(c)}</div></div>
+      ? `<div class="td-thead"><span class="td-av td-lg">★</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
+      : `<div class="td-thead">${av(c || sel, 'td-lg' + (c && c.state !== 'running' ? ' td-grey' : ''))}<div class="td-grow"><h3 class="td-c">${esc(c ? c.name : sel)}</h3><div class="td-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
           <div class="td-btns">${c && c.state !== 'gone' ? `<a class="td-btn td-tr" href="/Docker/UpdateContainer?xmlTemplate=edit:${encodeURIComponent('/boot/config/plugins/dockerMan/templates-user/my-' + c.tpl + '.xml')}" data-tip="Opens unRAID's own edit page for this container.">Edit in unRAID</a>` : ''}</div></div>`;
     $('td-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="td-tline" id="td-tline">${html}</ol>`;
   }

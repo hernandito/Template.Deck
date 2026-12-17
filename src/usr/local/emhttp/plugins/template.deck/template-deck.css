@@ -379,3 +379,5 @@
 /* each change: the container's name larger, what changed in a lighter grey */
 #td .td-ev .td-who { font-size: 18px; color: var(--td-ink2) !important; }
 #td .td-ev .td-h { color: var(--td-blue); font-size: 12px; font-style: italic; font-weight: 500; line-height: 1.2; position: relative; top: 2px; }
+/* the number stats: number and label centred over each other; "last change" stays left-aligned */
+#td .td-st:not(.td-st-last) { align-items: center; text-align: center; min-width: 64px; }

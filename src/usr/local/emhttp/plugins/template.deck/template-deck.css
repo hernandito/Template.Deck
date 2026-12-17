@@ -4,7 +4,7 @@
 #td {
   --td-bg: #ececec; --td-panel: #ffffff; --td-soft: #f4f4f4; --td-ink: #1d1d1d; --td-ink2: #444; --td-muted: #5f5f5f;
   --td-line: #b4b4b4; --td-line2: #e3e3e3; --td-rowline: #ebebeb; --td-track: #f0f0f0; --td-hover: #f1f1f1;
-  --td-sel: #e9e9e9; --td-sel-line: #d6d6d6; --td-dark: #3a3a3a; --td-accent: #c2410c; --td-band: #f2f2f2;
+  --td-sel: #e9e9e9; --td-sel-line: #d6d6d6; --td-dark: #3a3a3a; --td-accent: #c2410c; --td-band: #f2f2f2; --td-band-line: #d2d2d2;
   --td-ok: #15803d; --td-ok-soft: #dff1e5; --td-warn: #b84d06; --td-warn-soft: #fdf0d8; --td-bad: #b91c1c; --td-bad-soft: #fff4f4;
   --td-blue: #1d4ed8; --td-blue-soft: #e3eafc; --td-tip-bg: #1d1d1d; --td-tip-ink: #fff; --td-shade: rgb(0 0 0 / .45);
   --td-display: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -18,7 +18,7 @@
 #td.td-dark {
   --td-bg: #1e1e1e; --td-panel: #2b2b2b; --td-soft: #333; --td-ink: #ececec; --td-ink2: #cfcfcf; --td-muted: #b0b0b0;
   --td-line: #4a4a4a; --td-line2: #383838; --td-rowline: #333; --td-track: #2e2e2e; --td-hover: #343434;
-  --td-sel: #3a3a3a; --td-sel-line: #4a4a4a; --td-dark: #5a5a5a; --td-accent: #ea6a2e; --td-band: #323232;
+  --td-sel: #3a3a3a; --td-sel-line: #4a4a4a; --td-dark: #5a5a5a; --td-accent: #ea6a2e; --td-band: #323232; --td-band-line: #4c4c4c;
   --td-ok: #4ade80; --td-ok-soft: #17321f; --td-warn: #e2701c; --td-warn-soft: #3b2c12; --td-bad: #f87171; --td-bad-soft: #3d1a1a;
   --td-blue: #8eb0ff; --td-blue-soft: #1c2846; --td-tip-bg: #ececec; --td-tip-ink: #1d1d1d; --td-shade: rgb(0 0 0 / .6);
 }
@@ -369,3 +369,13 @@
 #td .td-acts .td-btn.td-danger:not([disabled]):hover { background: var(--td-bad-soft) !important; border-color: var(--td-bad) !important; }
 #td .td-cpop .td-wbtns { border-top: 1px solid var(--td-line2); padding-top: 14px; margin-top: 16px; }
 #td .td-cpop .td-why { margin: 0 0 14px; }
+
+/* date band: a thin border; "Containers on this day" lines up under the date, close to it, not bold */
+#td .td-dh { border: 1px solid var(--td-band-line); }
+#td .td-dh .td-dayacc { margin: 0; }
+#td .td-dh .td-dayacc > button { line-height: 1.3; font-weight: 400; }
+#td .td-dh .td-dayacc > button b { font-weight: 400; }
+#td .td-dl { min-height: 22px; }
+/* each change: the container's name larger, what changed in a lighter grey */
+#td .td-ev .td-who { font-size: 18px; color: var(--td-ink2) !important; }
+#td .td-ev .td-h { color: var(--td-blue); font-size: 12px; font-style: italic; font-weight: 500; line-height: 1.2; position: relative; top: 2px; }

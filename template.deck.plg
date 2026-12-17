@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.16">
+<!ENTITY version   "2026.12.17">
 <!ENTITY md5       "00000000000000000000000000000000">
 <!ENTITY sha256    "0000000000000000000000000000000000000000000000000000000000000000">
 <!ENTITY github    "hernandito/Template.Deck">
@@ -26,14 +26,16 @@
         min="7.0.0">
 
 <CHANGES>
-###2026.12.16
+###2026.12.17
 - First release. Template Deck keeps the history of every Docker template: what changed and when, with the old and new value of each port, path and variable.
 - History starts at install, filled in from your Appdata Backup sets and old Docker Reports snapshots, so it can reach back weeks.
-- Saves are caught within seconds; autostart and auto-update being turned on or off, and containers installed or removed, are recorded too.
-- All changes, or one container's history; a date strip with a year selector; the containers that existed on each day.
+- Saves are caught within seconds; autostart and auto-update being turned on or off, and containers installed or removed, are recorded too. Opening the page runs a fresh check.
+- All changes, or one container's history, on a timeline with a band for each day; a date strip with a year selector.
+- Containers on each day, including days before installation (from Appdata Backup logs and Docker Reports snapshots).
+- Every template shows its own icon, also for apps no longer installed (downloaded once from the template and kept).
 - View any version, compare two, download it as .xml, or restore it (today's version is saved first, and every restore can be undone). Restore opens unRAID's edit page so you apply it yourself.
-- The Appdata Backup strip: one square per backup set kept, and the reason in plain words when a night failed.
-- Your containers at a glance: running, stopped, should be running, not healthy (failing health check, restart loop, WebUI not answering); start, stop, restart, WebUI, logs, console, edit and remove from one popup.
+- The Appdata Backup strip: one square per backup set kept, and the reason in plain words when a night failed. Hidden if you don't use Appdata Backup.
+- Your containers at a glance: running, stopped, should be running and unhealthy (failing health check, restart loop, WebUI not answering), and the last change; start, stop, restart, WebUI, logs, console, edit, history and remove from one popup.
 - Template check: ports used twice, folders that don't exist, templates with no container (archive, restore, reinstall), and appdata folders no app uses (with a careful delete).
 </CHANGES>
 
@@ -58,6 +60,8 @@ true
 # catches template saves within seconds. The first check also fills the history from Appdata
 # Backup sets and old Docker Reports snapshots, so it runs in the background.
 echo '*/5 * * * * /usr/bin/php &plugdir;/include/capture.php --scan > /dev/null 2>&amp;1' > "&flash;/&name;.cron"
+# a temporary schedule added to root's crontab before the plugin was installed
+crontab -l 2>/dev/null | grep -q '&name;/include/capture.php' &amp;&amp; { crontab -l | grep -v '&name;/include/capture.php' | grep -v '^# Template Deck: 5-minute check' | crontab -; }
 [ -f /var/run/&name;/watch.pid ] &amp;&amp; kill "$(cat /var/run/&name;/watch.pid)" 2>/dev/null
 ( for i in $(seq 120); do [ -e /var/log/plugins/&name;.plg ] &amp;&amp; break; sleep 1; done
   /usr/local/sbin/update_cron
@@ -78,6 +82,7 @@ echo ""
 pkill -f "&plugdir;/include/capture.php" 2>/dev/null
 removepkg "&name;-&version;" 2>/dev/null
 rm -rf "&plugdir;" "&flash;" /var/run/&name;
+crontab -l 2>/dev/null | grep -q '&name;/include/capture.php' &amp;&amp; { crontab -l | grep -v '&name;/include/capture.php' | grep -v '^# Template Deck: 5-minute check' | crontab -; }
 /usr/local/sbin/update_cron
 echo ""
 echo " Template Deck removed. Its history is left in appdata (template.deck), so reinstalling keeps it."

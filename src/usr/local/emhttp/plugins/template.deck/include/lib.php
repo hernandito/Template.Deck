@@ -257,7 +257,7 @@ function td_inspect() {
     if (!in_array($net, ['bridge', 'host', 'default', 'none'], true) && !str_starts_with($net, 'container:'))
       foreach ($c['NetworkSettings']['Networks'] ?? [] as $n) if (!empty($n['IPAddress'])) { $ip = $n['IPAddress']; break; }
     $out[$name] = [
-      'id' => $c['Id'] ?? '', 'status' => $st['Status'] ?? '', 'running' => !empty($st['Running']), 'restarting' => !empty($st['Restarting']),
+      'id' => substr($c['Id'] ?? '', 0, 12), 'status' => $st['Status'] ?? '', 'running' => !empty($st['Running']), 'restarting' => !empty($st['Restarting']),
       'exit' => (int)($st['ExitCode'] ?? 0), 'started' => strtotime($st['StartedAt'] ?? '') ?: null, 'finished' => strtotime($st['FinishedAt'] ?? '') ?: null,
       'health' => $st['Health']['Status'] ?? '', 'streak' => (int)($st['Health']['FailingStreak'] ?? 0),
       'restarts' => (int)($c['RestartCount'] ?? 0), 'image' => $c['Config']['Image'] ?? '', 'webui' => $web,

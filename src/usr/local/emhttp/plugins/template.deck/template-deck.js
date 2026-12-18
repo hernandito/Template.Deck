@@ -415,7 +415,7 @@
       <div class="tdk-acts">
         <span class="tdk-al">Run</span>${run
           ? b(`data-act="cact" data-a="stop" data-c="${esc(c.name)}"`, I.stop, 'Stop', 'Stops the container.') + b(`data-act="cact" data-a="restart" data-c="${esc(c.name)}"`, I.restart, 'Restart', 'Stops it and starts it again.')
-          : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, I.start, 'Start', 'Starts the container.', 'tdk-go') + b('', I.restart, 'Restart', 'Start the container first.', '', true)}
+          : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, I.start, 'Start', 'Starts the container.') + b('', I.restart, 'Restart', 'Start the container first.', '', true)}
         <span class="tdk-al">Open</span>
           ${web && run ? a(web, I.web, 'WebUI', 'Opens the app\'s web page in a new tab.', true) : b('', I.web, 'WebUI', web ? 'Start the container first.' : 'This container has no WebUI.', '', true)}
           ${b(`data-act="logs" data-c="${esc(c.name)}"`, I.logs, 'Logs', 'Opens unRAID\'s log window for this container.')}

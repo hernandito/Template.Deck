@@ -6,6 +6,7 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
 ?>
 <style>#tdeck { visibility: hidden; }</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%F0%9F%9E%BA&display=block">
 <link type="text/css" rel="stylesheet" href="<?autov('/plugins/template.deck/template-deck.css')?>">
 
 <div id="tdeck" class="tdk-<?=$tdTheme?>">

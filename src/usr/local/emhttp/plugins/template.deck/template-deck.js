@@ -95,7 +95,7 @@
     return `<span class="tdk-av ${cls}">${letter}</span>`;
   };
   // All changes: a soft tile with an asterisk ("everything")
-  const allSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8"/></svg>';
+  const allSvg = '<span class="tdk-allch" aria-hidden="true">🞺</span>';   // the All changes symbol (its own font, loaded in page.php)
   const allIcon = `<span class="tdk-av tdk-allic">${allSvg}</span>`;
 
   // ---- side menu ----

@@ -509,3 +509,12 @@ div.title:first-of-type { margin-bottom: 1px; }
 /* "All changes" stays at the top of the side list while the containers scroll under it */
 #tdeck .tdk-list > .tdk-row.tdk-all { position: sticky; top: 0; z-index: 3; background: var(--tdk-panel); box-shadow: 0 6px 6px -6px rgb(0 0 0 / .18); }
 #tdeck .tdk-list > .tdk-row.tdk-all.tdk-sel { background: var(--tdk-sel); }
+
+/* one container's history: each change opens with a real heading ("Paths changed" + time) right at the
+   top, and what changed sits indented under it */
+#tdeck .tdk-tline.tdk-one .tdk-ev .tdk-top { min-height: 0; margin-bottom: 6px; align-items: baseline; }
+#tdeck .tdk-tline.tdk-one .tdk-ev .tdk-top .tdk-h { font: 600 15px/1.3 var(--tdk-display); font-style: normal; color: var(--tdk-ink2); top: 0; }
+#tdeck .tdk-tline.tdk-one .tdk-ev .tdk-top .tdk-t { padding-left: 10px; }
+#tdeck .tdk-tline.tdk-one .tdk-ev > :not(.tdk-top) { margin-left: 16px; }
+#tdeck .tdk-tline.tdk-one .tdk-ev::before { top: 4px; }
+#tdeck .tdk-tline.tdk-one .tdk-ev + .tdk-ev::before { top: 16px; }

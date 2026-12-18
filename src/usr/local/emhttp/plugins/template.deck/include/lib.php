@@ -26,6 +26,28 @@ const TD_AB_PLG    = '/var/log/plugins/appdata.backup.plg';
 // left on the flash drive after removing it don't count
 function td_ab_installed() { return file_exists(TD_AB_PLG) && is_file(TD_AB_CONFIG); }
 
+// Template Deck's own options, in the plugin's folder on the flash drive (read on every page by the
+// Docker page button, so a small file rather than the database). Only known keys and values are kept.
+const TD_SETTINGS = '/boot/config/plugins/template.deck/settings.cfg';
+function td_settings() {
+  $s = @parse_ini_file(TD_SETTINGS) ?: [];
+  return ['dockerbutton' => ($s['dockerbutton'] ?? 'yes') === 'no' ? 'no' : 'yes'];
+}
+function td_save_settings(array $s) {
+  $dir = dirname(TD_SETTINGS);
+  if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return false;
+  if (is_link(TD_SETTINGS)) return false;
+  $text = '';
+  foreach (td_settings() as $k => $v) $text .= $k . '="' . (($s[$k] ?? $v) === 'no' ? 'no' : 'yes') . "\"\n";
+  $tmp = "$dir/.settings-" . bin2hex(random_bytes(6)) . '.tmp';
+  $h = @fopen($tmp, 'xb');
+  if (!$h) return false;
+  $ok = fwrite($h, $text) === strlen($text) && fflush($h);
+  fclose($h);
+  if (!$ok || !@rename($tmp, TD_SETTINGS)) { @unlink($tmp); return false; }
+  return true;
+}
+
 // Writes a template file safely: next to its final place under a new random name that is created
 // exclusively (so nothing can be planted for it), then swapped in, in one step, so the template is never
 // half written. A link in place of the template is never written through.
@@ -113,10 +135,6 @@ function td_rows($sql, $bind = []) {
   $r = $st->execute(); $out = [];
   while ($row = $r->fetchArray(SQLITE3_ASSOC)) $out[] = $row;
   return $out;
-}
-function td_settings() {
-  $s = @parse_ini_file(TD_FLASH . '/settings.cfg') ?: [];
-  return $s + ['keep' => '0', 'notify' => 'no'];   // keep: years of history (0 = forever)
 }
 
 // "my-Plex.xml" -> "Plex". Only names unRAID itself would write are accepted.

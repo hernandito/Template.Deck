@@ -27,7 +27,7 @@
 
 ## What it is
 
-When you click Apply on a container's edit page, unRAID saves its settings (its *template*) and forgets what was there before. Template Deck keeps every version: which port, path or variable changed, when, and from what to what. You can look at any version, compare two, download one, or put an old one back. It also shows your containers at a glance, how last night's Appdata Backup went, and what in your templates and appdata needs attention.
+When you click Apply on a container's edit page, unRAID saves its settings (its *template*) and forgets what was there before. Template Deck keeps every version: which port, path or variable changed, when, and from what to what. You can look at any version, compare two, download one, or put an old one back. It also keeps a record of **every app you installed and removed**, so months later you can still see what you tried, when, and how it was set up. And it shows your containers at a glance, how last night's Appdata Backup went, and what in your templates and appdata needs attention.
 
 It lives under **Settings → Utilities → Template Deck**.
 
@@ -44,6 +44,12 @@ It lives under **Settings → Utilities → Template Deck**.
 - **Containers on this day**: which containers existed that day, and whether they were running. Days before installation are filled in from Appdata Backup logs and Docker Reports snapshots.
 - **Also changed this day**: in one container's history, what else changed the same day.
 - Every app shows its own icon, also apps no longer installed: it is downloaded once from the address in the template and kept.
+
+### Apps you installed and removed
+- **Every container you install or remove is recorded**, with the day, and so is every template added to or deleted from Add Container's list.
+- **Removed apps keep their history**: open one (turn off *Hide deleted*) to see when it was installed, how it was set up, when it was removed, and download or reinstall its template.
+- **Templates with no container**: the templates still in Add Container's list for apps you no longer run, with when each last ran (see Template check below).
+- **Containers on this day** answers "what was I running back then?" for any day in the history.
 
 ### Any version
 - **View this version**: the whole template, laid out like unRAID's edit page.

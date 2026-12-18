@@ -1,0 +1,33 @@
+Menu="Buttons:98"
+Link="tdk-docker-button"
+---
+<?
+// Unraid adds every "Buttons" page to each page's head; Link= keeps it out of the header bar.
+// It reads one small settings file and, on any page but the Docker page, does nothing else.
+// On the Docker page (unless turned off in Template Deck's Options) it adds a Template Deck button
+// right after Add Container, in unRAID's own button style, shown and hidden together with it.
+$tdkSet = @parse_ini_file('/boot/config/plugins/template.deck/settings.cfg') ?: [];
+if (($tdkSet['dockerbutton'] ?? 'yes') === 'yes'):
+?>
+<script>
+$(function () {
+  if (!/^\/Docker\/?$/.test(location.pathname)) return;
+  var tries = 0;
+  (function place() {
+    var add = document.querySelector('input[type=button][onclick^="addContainer"]');
+    if (!add) { if (++tries < 40) setTimeout(place, 250); return; }
+    if (document.getElementById('tdk-docker-button')) return;
+    var b = document.createElement('input');
+    b.type = 'button';
+    b.id = 'tdk-docker-button';
+    b.value = 'Template Deck';
+    b.title = 'Every change to your Docker templates: open Template Deck';
+    b.style.display = add.style.display;
+    b.onclick = function () { location.href = '/Settings/TemplateDeck'; };
+    add.insertAdjacentElement('afterend', b);
+    // unRAID shows its buttons once the list has loaded: this one follows Add Container
+    new MutationObserver(function () { b.style.display = add.style.display; }).observe(add, { attributes: true, attributeFilter: ['style'] });
+  })();
+});
+</script>
+<?endif;?>

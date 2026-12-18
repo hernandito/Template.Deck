@@ -178,6 +178,9 @@ case 'compare':
   unset($r);
   out(['x' => ['id' => (int)$x['id'], 'ts' => (int)$x['ts']], 'y' => ['id' => (int)$y['id'], 'ts' => (int)$y['ts']], 'rows' => $rows]);
 
+case 'settings':
+  out(td_settings());
+
 case 'backup':
   out(backup_summary());
 
@@ -457,6 +460,12 @@ function backup_summary() {
 function post_action($action) {
   $capture = escapeshellarg(__DIR__ . '/capture.php');
   if ($action === 'check') { exec("php $capture --scan 2>&1"); out(['ok' => true]); }
+  if ($action === 'settings') {
+    $s = td_settings();
+    if (isset($_POST['dockerbutton'])) $s['dockerbutton'] = $_POST['dockerbutton'] === 'yes' ? 'yes' : 'no';
+    if (!td_save_settings($s)) out(['error' => 'Could not save the settings to the flash drive.'], 500);
+    out(['ok' => true] + $s);
+  }
   if ($action === 'restore' || $action === 'undo') {
     if ($action === 'undo') {
       $ev = td_rows("SELECT tpl, prev FROM events WHERE id = :i AND kind = 'restored'", [':i' => (int)($_POST['event'] ?? 0)]);

@@ -660,6 +660,17 @@
         } catch (err) { closeWin(); toast(err.message); }
         await refreshChecks(true); await refresh();
       }
+      else if (b.dataset.act === 'opts') {
+        const s = await get('a=settings');
+        openWin(`<h4 id="tdk-wh">Options</h4>
+          <label class="tdk-opt"><input type="checkbox" id="tdk-optdb"${s.dockerbutton === 'yes' ? ' checked' : ''}><span><b>Template Deck button on the Docker page</b><small>Adds a Template Deck button after Add Container, at the bottom of unRAID's Docker page. Nothing else on that page is changed.</small></span></label>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="saveopts">Save</button></div>`);
+      }
+      else if (b.dataset.do === 'saveopts') {
+        b.disabled = true;
+        try { await post({ action: 'settings', dockerbutton: $('tdk-optdb').checked ? 'yes' : 'no' }); closeWin(); toast('Saved. The Docker page shows it the next time it opens.'); }
+        catch (err) { b.disabled = false; toast(err.message); }
+      }
       else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(true); $('tdk-tc').classList.add('tdk-open'); }
       else if (b.dataset.act === 'delf') {
         const d = JSON.parse($('tdk-apick').dataset.info || '{}');

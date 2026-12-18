@@ -430,3 +430,13 @@
 #tdeck .tdk-sw.tdk-sw-amber { background: var(--tdk-soft); outline: 1.5px dashed var(--tdk-amber); outline-offset: 1.5px; }
 #tdeck .tdk-sw.tdk-sw-sick { background: var(--tdk-soft); box-shadow: 0 0 0 1.5px var(--tdk-panel), 0 0 0 3px var(--tdk-bad); }
 #tdeck .tdk-sw.tdk-sw-sick::after { content: "!"; position: absolute; top: -6px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--tdk-bad); color: #fff; font: 800 8px/10px var(--tdk-body); text-align: center; }
+/* both rings drawn as outlines on top of their neighbours, so no zoom level can trim a side;
+   the amber one thicker, stronger and with a light tint so it stands out as much as the red */
+#tdeck { --tdk-amber: #e39b00; --tdk-amber-soft: #fff3d1; }
+#tdeck.tdk-dark { --tdk-amber: #f2c14e; --tdk-amber-soft: #3b3014; }
+#tdeck .tdk-ico.tdk-amber, #tdeck .tdk-ico.tdk-sick { z-index: 2; box-shadow: none !important; }
+#tdeck .tdk-ico.tdk-amber { outline: 2.5px dashed var(--tdk-amber); outline-offset: 2px; background: var(--tdk-amber-soft) !important; }
+#tdeck .tdk-ico.tdk-sick { outline: 2.5px solid var(--tdk-bad); outline-offset: 2px; }
+#tdeck .tdk-ico.tdk-amber img, #tdeck .tdk-ico.tdk-amber .tdk-ltr { opacity: .45; }
+#tdeck .tdk-sw.tdk-sw-amber { background: var(--tdk-amber-soft); outline-width: 2px; }
+#tdeck .tdk-sw.tdk-sw-sick { box-shadow: none; outline: 2px solid var(--tdk-bad); outline-offset: 1.5px; }

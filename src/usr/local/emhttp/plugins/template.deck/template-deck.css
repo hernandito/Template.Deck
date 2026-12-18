@@ -143,7 +143,7 @@
 #tdeck .tdk-dl b { font: 700 14px var(--tdk-display); }
 #tdeck .tdk-dh .tdk-dayacc { margin: 2px 0 2px; }
 #tdeck .tdk-dh .tdk-n { font-size: 12px; color: var(--tdk-muted); }
-#tdeck .tdk-ev { position: relative; border: 1px solid #bfbfbf; padding: 10px; border-radius: 12px; margin-bottom: 12px; background-color: #f7f7f7; }
+#tdeck .tdk-ev { position: relative; border: 1px solid #bfbfbf; padding: 10px; border-radius: 12px; margin-bottom: 6px; background-color: #f7f7f7; }
 #tdeck .tdk-ev::before { content: ""; position: absolute; left: -26px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--tdk-panel); border: 2px solid var(--tdk-muted); z-index: 1; box-sizing: border-box; }
 #tdeck .tdk-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #tdeck .tdk-t { font: 600 11.5px var(--tdk-mono); color: var(--tdk-muted); }
@@ -556,3 +556,6 @@ div.title:first-of-type { margin-bottom: 1px; }
 /* change cards: theme colours in the dark theme; the "History starts here" entry is the card itself */
 #tdeck.tdk-dark .tdk-ev { border-color: var(--tdk-line); background-color: var(--tdk-soft); }
 #tdeck .tdk-ev > .tdk-start { border: 0; padding: 0; background: none; }
+/* dots on the line: positioned from inside their box's 1px border, so 1px further left to sit centred on the line */
+#tdeck .tdk-ev::before { left: -27px; }
+#tdeck .tdk-dh::before { left: 4px; }

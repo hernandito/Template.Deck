@@ -94,10 +94,22 @@
     if (!b.mounted) line = `<b class="tdk-bad">The backup drive isn't mounted</b> · ${esc(b.destination)}`;
     else if (b.failedRun) line = `<b class="tdk-bad">${b.failedRun === 1 ? 'Last night\'s backup failed' : `No good backup for ${b.failedRun} nights`}</b> · ${esc(plain(b.lastMsg) || 'see Details')}`;
     else line = 'Last night\'s backup went fine';
-    if (b.good) line += ` · last good: ${esc(dayLabel(b.good.day))}${b.good.size ? ', ' + size(b.good.size) : ''}`;
+    // the second row: the latest good run, and what the backup drive keeps
+    const r = b.run, tile = (big, small, tip = '', cls = '') => `<div class="tdk-bt ${cls}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${big}</b><span>${small}</span></div>`;
+    const drive = (b.destination.match(/^\/mnt\/[^/]+\/([^/]+)/) || [])[1] || b.destination;
+    const days = b.sets.map((s) => s.day).sort();
+    let tiles = '';
+    if (b.good) {
+      tiles += tile(esc(dayLabel(b.good.day)), 'last good backup');
+      if (r && r.secs != null) tiles += tile(esc(dur(r.secs)), `${esc(r.from)} → ${esc(r.to)}`);
+      if (b.good.size) tiles += tile(size(b.good.size), `${r ? r.apps : b.apps} apps${r && r.flash ? ' + flash' : ''}`);
+      if (r) tiles += tile(r.skipped.length, r.skipped.length === 1 ? 'app skipped' : 'apps skipped', r.skipped.length ? 'Nothing to back up: ' + r.skipped.join(', ') + '.' : 'Every app was backed up.');
+    }
+    if (b.mounted && b.sets.length) tiles += `<div class="tdk-bt tdk-bkept"><b class="tdk-bkh">Kept on ${esc(drive)}</b><span>${plural(b.sets.length, 'set')}, ${esc(dayLabel(days[0]))} → ${esc(dayLabel(days[days.length - 1]))} · ${size(b.keptBytes)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</span><span class="tdk-bkn">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days.</span></div>`;
     bk.innerHTML = `<span class="tdk-lbl">Appdata backup</span><span class="tdk-line">${line}</span>
       <span class="tdk-r"><span class="tdk-sq" aria-label="The backup sets kept, one square per night">${sq}</span>
-      <button type="button" class="tdk-btn tdk-sm tdk-tr tdk-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>`;
+      <button type="button" class="tdk-btn tdk-sm tdk-tr tdk-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>
+      ${tiles ? `<div class="tdk-bkst">${tiles}</div>` : ''}`;
   }
   // Appdata Backup's own error lines, in fewer words
   const plain = (m) => !m ? '' : /drive|Destination is unavailable/i.test(m) ? 'the backup drive wasn\'t available'

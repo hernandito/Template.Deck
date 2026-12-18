@@ -407,12 +407,28 @@ function backup_summary() {
     usort($big, fn($a, $b) => $b[1] <=> $a[1]);
   }
   $apps = $latest ? count(glob($latest['dir'] . '/*.tar*') ?: []) : 0;
+  // the latest good run in detail, from its own folder: when it ran, apps saved and skipped, the flash
+  $run = null;
+  if ($good) {
+    $log = @file($good['dir'] . '/backup.log', FILE_IGNORE_NEW_LINES) ?: [];
+    // times exactly as the log writes them (the server's local time), and the seconds between them
+    $start = null; $end = null; $skipped = [];
+    foreach ($log as $l) {
+      if (preg_match('/^\[(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d):(\d\d)\]/', $l, $m)) { $t = ["$m[3]-$m[2]-$m[1] $m[4]:$m[5]", $m[4]]; $start ??= $t; $end = $t; }
+      if (preg_match('/^\[[^\]]+\]\[[^\]]+\]\[([^\]]+)\] .*Skipping\./u', $l, $m)) $skipped[$m[1]] = true;
+    }
+    $secs = $start && $end ? (new DateTime($end[0], new DateTimeZone('UTC')))->getTimestamp() - (new DateTime($start[0], new DateTimeZone('UTC')))->getTimestamp() : null;
+    $run = ['from' => $start[1] ?? null, 'to' => $end[1] ?? null, 'secs' => $secs, 'apps' => count(glob($good['dir'] . '/*.tar*') ?: []),
+      'flash' => (bool)glob($good['dir'] . '/*boot-backup*'), 'skipped' => array_keys($skipped)];
+  }
+  $kept = array_sum(array_map(fn($s) => (int)($s['size'] ?? 0), $sets));
   return [
     'installed' => true, 'destination' => $dest, 'mounted' => $mounted,
     'free' => $mounted ? @disk_free_space($dest) : null, 'sets' => array_map(fn($s) => array_diff_key($s, ['dir' => 1]), $sets),
     'keepMin' => (int)($cfg['keepMinBackups'] ?? 0), 'olderThan' => (int)($cfg['deleteBackupsOlderThan'] ?? 0),
     'squares' => $squares, 'good' => $good ? array_diff_key($good, ['dir' => 1]) + ['duration' => $nights[$good['day']]['duration'] ?? null] : null,
     'failedRun' => $failedRun, 'lastMsg' => $lastMsg, 'apps' => $apps, 'biggest' => array_slice($big, 0, 5),
+    'run' => $run, 'keptBytes' => $kept,
     'log' => array_slice(@file(TD_AB_LOG, FILE_IGNORE_NEW_LINES) ?: [], 0, 400),
   ];
 }

@@ -14,8 +14,20 @@
   const tipEl = document.createElement('div');
   tipEl.className = 'tdk-tipx'; tipEl.setAttribute('role', 'tooltip');
   root.appendChild(tipEl);
-  let tipFor = null;
-  const hideTip = () => { tipFor = null; tipEl.classList.remove('tdk-show'); };
+  // A tooltip waits half a second, so passing the mouse over things doesn't flash them; once one is
+  // showing, moving to the next shows it at once (for a moment after it hides, too).
+  const TIP_DELAY = 500, TIP_WARM = 400;
+  let tipFor = null, tipPending = null, tipTimer = 0, tipWarmUntil = 0;
+  const hideTip = () => {
+    clearTimeout(tipTimer); tipPending = null;
+    if (tipFor) tipWarmUntil = Date.now() + TIP_WARM;
+    tipFor = null; tipEl.classList.remove('tdk-show');
+  };
+  const queueTip = (el) => {
+    clearTimeout(tipTimer); tipPending = el;
+    const wait = tipFor || Date.now() < tipWarmUntil ? 0 : TIP_DELAY;
+    tipTimer = setTimeout(() => { tipPending = null; if (el.isConnected && el.dataset.tip) showTip(el); }, wait);
+  };
   const showTip = (el) => {
     tipFor = el; tipEl.textContent = el.dataset.tip;
     const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
@@ -27,7 +39,11 @@
     tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
     tipEl.classList.add('tdk-show');
   };
-  root.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-tip]'); if (el && el.dataset.tip && el !== tipFor) showTip(el); else if (!el && tipFor) hideTip(); });
+  root.addEventListener('mouseover', (e) => {
+    const el = e.target.closest('[data-tip]');
+    if (el && el.dataset.tip) { if (el !== tipFor && el !== tipPending) queueTip(el); }
+    else if (tipFor || tipPending) hideTip();
+  });
   root.addEventListener('mouseleave', hideTip);
   root.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible') && el.dataset.tip) showTip(el); });
   root.addEventListener('focusout', hideTip);
@@ -376,6 +392,9 @@
     renderHead();
     if (!ov || ov.error) { $('tdk-ovbtn').hidden = true; box.classList.remove('tdk-open'); return; }
     $('tdk-ovbtn').hidden = false;
+    // the legend explains a ring only while some container has it
+    root.querySelector('.tdk-legend .tdk-lw').hidden = !ov.amber;
+    root.querySelector('.tdk-legend .tdk-lb').hidden = !ov.sick;
     let open = false;
     try { open = localStorage.getItem('tdk-ov-open') === '1'; } catch (e) { /* private window */ }
     box.classList.toggle('tdk-open', open);
@@ -423,7 +442,7 @@
           ${b(`data-act="console" data-c="${esc(c.name)}" data-sh="${esc(c.shell)}"`, I.console, 'Console', run ? 'Opens unRAID\'s console window inside this container.' : 'Start the container first.', '', !run)}
           ${b(`data-sel="${esc(c.tpl)}"`, I.history, 'History', 'Shows this container\'s template history.')}
         <span class="tdk-al">Manage</span>
-          ${c.edit ? a(c.edit, I.edit, 'Edit', 'Opens unRAID\'s edit page for this container.') : b('', I.edit, 'Edit', 'Its template is missing, so unRAID can\'t edit it.', '', true)}
+          ${c.edit ? a(c.edit, I.edit, 'Edit', 'Opens unRAID\'s edit page for this container in a new tab.', true) : b('', I.edit, 'Edit', 'Its template is missing, so unRAID can\'t edit it.', '', true)}
           ${b(`data-act="rmask" data-c="${esc(c.name)}"`, I.remove, 'Remove…', 'Removes the container after a confirmation. Its template is kept.', 'tdk-danger')}
       </div>
       <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Close</button></div></div>`);

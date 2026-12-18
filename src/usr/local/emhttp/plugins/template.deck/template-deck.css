@@ -535,3 +535,20 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-aevb .tdk-ch { margin: 6px 0 2px; }
 #tdeck .tdk-aevb .tdk-notep { margin: 4px 0 0; }
 #tdeck .tdk-acc:not(.tdk-dayacc) .tdk-inner { padding: 2px 14px; background: var(--tdk-panel); }
+
+/* the arrow between an old and a new value: a drawn, bolder and larger arrow */
+#tdeck .tdk-to { display: inline-block; width: 18px; height: 12px; margin: 0 7px; vertical-align: -1px; background: currentColor; color: var(--tdk-ink2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1.5 6h14M10.5 1.5 15.5 6l-5 4.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1.5 6h14M10.5 1.5 15.5 6l-5 4.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+#tdeck .tdk-old .tdk-to { color: var(--tdk-bad); }
+#tdeck .tdk-bt .tdk-to { width: 14px; height: 10px; margin: 0 4px; color: var(--tdk-muted); }
+
+/* Also changed this day: the name is plain text (unRAID's theme boxes every button), the box light grey,
+   and what changed sits close under the name line */
+#tdeck .tdk-aevn { border: 0 !important; background: none !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; height: auto !important;
+  box-shadow: none !important; line-height: 1.2 !important; letter-spacing: normal !important; text-transform: none !important; font: 600 15px var(--tdk-display) !important; color: var(--tdk-ink2) !important; }
+#tdeck .tdk-aevn:hover { color: var(--tdk-blue) !important; }
+#tdeck .tdk-acc:not(.tdk-dayacc) .tdk-inner { padding: 2px 14px; background: #f3f3f3; }
+#tdeck.tdk-dark .tdk-acc:not(.tdk-dayacc) .tdk-inner { background: var(--tdk-soft); }
+#tdeck .tdk-aevb .tdk-ch { margin: 2px 0 2px; }
+#tdeck .tdk-aev { padding: 7px 0; }

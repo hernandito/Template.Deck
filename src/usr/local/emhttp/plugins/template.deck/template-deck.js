@@ -49,6 +49,8 @@
   root.addEventListener('focusout', hideTip);
   root.addEventListener('click', hideTip, true);
   addEventListener('scroll', hideTip, true);
+  // the arrow between an old and a new value: drawn (bolder and larger than the text character)
+  const ARR = '<span class="tdk-to" aria-label="to"></span>';
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const pad = (n) => String(n).padStart(2, '0');
   const dayOf = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -142,11 +144,11 @@
     let tiles = '';
     if (b.good) {
       tiles += tile(esc(dayLabel(b.good.day)), 'last good backup');
-      if (r && r.secs != null) tiles += tile(esc(dur(r.secs)), `${esc(r.from)} → ${esc(r.to)}`);
+      if (r && r.secs != null) tiles += tile(esc(dur(r.secs)), `${esc(r.from)} ${ARR} ${esc(r.to)}`);
       if (b.good.size) tiles += tile(size(b.good.size), `${r ? r.apps : b.apps} apps${r && r.flash ? ' + flash' : ''}`);
       if (r) tiles += tile(r.skipped.length, r.skipped.length === 1 ? 'app skipped' : 'apps skipped', r.skipped.length ? 'Nothing to back up: ' + r.skipped.join(', ') + '.' : 'Every app was backed up.');
     }
-    if (b.mounted && b.sets.length) tiles += `<div class="tdk-bt tdk-bkept"><b class="tdk-bkh">Kept on ${esc(drive)}</b><span>${plural(b.sets.length, 'set')}, ${esc(dayLabel(days[0]))} → ${esc(dayLabel(days[days.length - 1]))} · ${size(b.keptBytes)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</span><span class="tdk-bkn">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days.</span></div>`;
+    if (b.mounted && b.sets.length) tiles += `<div class="tdk-bt tdk-bkept"><b class="tdk-bkh">Kept on ${esc(drive)}</b><span>${plural(b.sets.length, 'set')}, ${esc(dayLabel(days[0]))} ${ARR} ${esc(dayLabel(days[days.length - 1]))} · ${size(b.keptBytes)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</span><span class="tdk-bkn">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days.</span></div>`;
     bk.innerHTML = `<span class="tdk-lbl">Appdata backup</span><span class="tdk-line">${line}</span>
       <span class="tdk-r"><span class="tdk-sq" aria-label="The backup sets kept, one square per night">${sq}</span>
       <button type="button" class="tdk-btn tdk-sm tdk-tr tdk-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>
@@ -180,9 +182,9 @@
   const or = (s, cls) => s === '' || s == null ? '<span class="tdk-arr">(empty)</span>' : `<span class="${cls}">${esc(s)}</span>`;
   const changeList = (cs) => !cs || !cs.length ? '' : '<ul class="tdk-ch">' + cs.map((c) => {
     const what = c.what ? `<code>${esc(c.what)}</code> ` : '';
-    const body = c.kind === 'add' ? `${what}<span class="tdk-arr">→</span>${or(c.new, 'tdk-new')}`
-      : c.kind === 'remove' ? `<span class="tdk-old">${c.what ? esc(c.what) + ' → ' : ''}${esc(c.old)}</span>`
-      : `${what}${or(c.old, 'tdk-old')}<span class="tdk-arr">→</span>${or(c.new, 'tdk-new')}`;
+    const body = c.kind === 'add' ? `${what}${ARR}${or(c.new, 'tdk-new')}`
+      : c.kind === 'remove' ? `<span class="tdk-old">${c.what ? esc(c.what) + ARR : ''}${esc(c.old)}</span>`
+      : `${what}${or(c.old, 'tdk-old')}${ARR}${or(c.new, 'tdk-new')}`;
     return `<li><span class="tdk-pill tdk-p-blue">${esc(c.label)}</span><span class="tdk-what">${body}</span></li>`;
   }).join('') + '</ul>';
   const newest = {};   // tpl -> newest version id (no Restore button on what is already the template)
@@ -493,7 +495,7 @@
         <div><div class="tdk-sub2" style="color:var(--tdk-warn)">Port used twice</div><p>Only one of the two can run at a time. unRAID doesn't warn about this when you add a container.</p>
           ${checks.ports.length ? checks.ports.map((p) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(p.containers.join(' ↔ '))}</span><small>host port ${esc(p.port)} in each</small></span><span data-tip="Opens unRAID's edit page for ${esc(p.containers[1])} so you can change its port." class="tdk-tr"><button type="button" class="tdk-btn tdk-sm" data-act="editctr" data-c="${esc(p.containers[1])}">Edit</button></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every container has its own ports.</span></div>'}</div>
         <div><div class="tdk-sub2" style="color:var(--tdk-bad)">Folder that doesn't exist</div><p>Docker would create it empty at start, so the app looks like it lost its data, or writes to the wrong place.</p>
-          ${checks.missing.length ? checks.missing.map((m) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(m.container)}</span><small>${esc(m.path)} → ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="tdk-tr"><a class="tdk-btn tdk-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every folder your containers use exists.</span></div>'}</div>
+          ${checks.missing.length ? checks.missing.map((m) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(m.container)}</span><small>${esc(m.path)} ${ARR} ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="tdk-tr"><a class="tdk-btn tdk-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every folder your containers use exists.</span></div>'}</div>
       </div></section>` : '') +
       `<section class="tdk-card"><h4>Templates with no container <span class="tdk-cnt">${checks.unused.length}</span></h4>
         <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>

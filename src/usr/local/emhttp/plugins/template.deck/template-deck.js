@@ -295,12 +295,16 @@
     } catch (e) { toast(e.message); }
     loading = false;
   }
+  // A date in the strip: the timeline glides there from where it is now (to newer days as well as
+  // older ones). It's only redrawn when older entries had to be loaded first, since a redraw jumps to the top.
   async function jumpTo(day) {
+    const had = events.length;
     while (!events.some((e) => dayOf(e.ts) <= day) && more) await loadEvents(false);
-    renderTimeline();
+    if (events.length !== had) renderTimeline();
+    const tl = $('tdk-tline');
     const li = root.querySelector(`#tdk-tline > li[data-day="${day}"]`) || [...root.querySelectorAll('#tdk-tline > li[data-day]')].find((x) => x.dataset.day <= day);
     root.querySelectorAll('.tdk-day').forEach((b) => b.classList.toggle('tdk-on', b.dataset.day === day));
-    if (li) li.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (li && tl) tl.scrollTo({ top: Math.max(0, li.offsetTop - 4), behavior: 'smooth' });
   }
   // replays the ease-in on something just redrawn by a click (not by the background refresh)
   const play = (el) => { if (!el) return; el.classList.remove('tdk-anim'); void el.offsetWidth; el.classList.add('tdk-anim'); };

@@ -26,6 +26,16 @@ const TD_AB_PLG    = '/var/log/plugins/appdata.backup.plg';
 // left on the flash drive after removing it don't count
 function td_ab_installed() { return file_exists(TD_AB_PLG) && is_file(TD_AB_CONFIG); }
 
+// Apps removed from Template Deck's lists (their template was deleted, or "Remove from list"): they stay
+// only in All changes. Keyed by lower-case name; an app that comes back (container or template) is
+// taken off this list again by the next check.
+function td_forgotten() { return td_meta('forgotten', []); }
+function td_forget(array $names) {
+  $f = td_forgotten();
+  foreach ($names as $n) if ($n !== '' && $n !== null) $f[strtolower($n)] = time();
+  td_set_meta('forgotten', $f);
+}
+
 // Where the database lives: appdata/template.deck. When the appdata share stays on one pool,
 // use that pool's path directly so a check never has to go through the user-share layer.
 function td_data_dir() {

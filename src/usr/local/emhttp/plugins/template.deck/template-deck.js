@@ -79,7 +79,7 @@
   // ---- state ----
   let list = [], info = {}, sel = '*', filt = 'all', q = '', hideDel = true, ov = null;
   const ovOf = (name) => ov && ov.containers.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
-  let events = [], more = false, loading = false, days = [], year = null, backup = null;
+  let events = [], more = false, loading = false, days = [], year = null, backup = null, evQ = '';   // evQ: the All changes search
   const byKey = () => { const m = {}; list.forEach((c) => { m[c.tpl.toLowerCase()] = c; }); return m; };
 
   // ---- icons: the container's own, else its first letter ----
@@ -158,7 +158,7 @@
 
   // ---- the timeline ----
   const KIND = {
-    change: 'Template changed', first: 'First seen', added: 'Template saved', restored: 'Restored', template_removed: 'Template removed',
+    change: 'Template changed', first: 'First seen', added: 'Template saved', restored: 'Restored', template_removed: 'Template removed', template_deleted: 'Template deleted', forgotten: 'Removed from the list',
     installed: 'Container installed', removed: 'Container removed', autostart: 'Autostart', autoupdate: 'Auto-update',
     archived: 'Template archived', unarchived: 'Template back in the list',
   };
@@ -242,25 +242,25 @@
       html += '</li>';
     });
     if (more) html += `<li class="tdk-more"><button type="button" class="tdk-btn tdk-sm" data-act="more">Show older</button></li>`;
-    if (!groups.length) html = '<li><div class="tdk-empty">Nothing recorded yet.</div></li>';
+    if (!groups.length) html = `<li><div class="tdk-empty">${all && evQ ? `No changes for an app matching “${esc(evQ)}”.` : 'Nothing recorded yet.'}</div></li>`;
 
     const head = all
-      ? `<div class="tdk-thead"><span class="tdk-av tdk-lg tdk-allic">${allSvg}</span><div class="tdk-grow"><h3>All changes</h3><div class="tdk-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
+      ? `<div class="tdk-thead"><span class="tdk-av tdk-lg tdk-allic">${allSvg}</span><div class="tdk-grow"><h3>All changes</h3><div class="tdk-meta">Every template change, newest first · click a name to open its own history</div></div><input type="search" id="tdk-evq" class="tdk-evq" placeholder="Search changes…" aria-label="Search all changes by app name" autocomplete="off" value="${esc(evQ)}" data-tip="Finds every change of the apps whose name matches, including apps no longer in the lists."></div>`
       : `<div class="tdk-thead">${av(c || sel, 'tdk-lg' + (c && c.state !== 'running' ? ' tdk-grey' : ''))}<div class="tdk-grow"><h3 class="tdk-c">${esc(c ? c.name : sel)}</h3><div class="tdk-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
           <div class="tdk-btns">${c && c.state !== 'gone' ? `<button type="button" class="tdk-btn tdk-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}${goneInstall(c)}</div></div>`;
     $('tdk-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="tdk-tline" id="tdk-tline">${html}</ol>`;
   }
   // a deleted container whose template is still there (or archived here): install it again
   const unusedOf = (tpl) => checks && checks.unused ? checks.unused.find((x) => x.tpl.toLowerCase() === String(tpl).toLowerCase()) : null;
+  // a deleted container: Install + Delete template while its template exists (on the flash drive or
+  // archived here); once the template is gone, Remove from list. Both leave the history in All changes.
   const goneInstall = (c) => {
     if (!c || c.state !== 'gone') return '';
     const u = unusedOf(c.tpl);
-    if (!c.template && !u) return '';
+    if (!c.template && !u) return `<button type="button" class="tdk-btn tdk-danger tdk-tr" data-act="forgetask" data-t="${esc(c.tpl)}" data-tip="Takes it out of Template Deck's lists, after a warning. Its history stays in All changes.">Remove from list</button>`;
     const t = esc(u ? u.tpl : c.tpl);
-    const del = c.template
-      ? `<button type="button" class="tdk-btn tdk-danger tdk-tr" data-act="deltpl" data-t="${t}" data-tip="Deletes the template file from the flash drive, after a warning. Its history stays here.">Delete template</button>`
-      : `<button type="button" class="tdk-btn tdk-danger tdk-tr" data-act="delforever" data-t="${t}" data-tip="Removes the archived template and its history from Template Deck, after a warning.">Delete template</button>`;
-    return `<button type="button" class="tdk-btn tdk-tr" data-act="reinst" data-t="${t}" data-tip="Opens unRAID's Add Container page with this template filled in${u && u.archived ? ' (it goes back in Add Container\'s list first)' : ''}. Review or edit it there; nothing is installed until you click Apply.">Install</button>${del}`;
+    return `<button type="button" class="tdk-btn tdk-tr" data-act="reinst" data-t="${t}" data-tip="Opens unRAID's Add Container page with this template filled in${u && u.archived ? ' (it goes back in Add Container\'s list first)' : ''}. Review or edit it there; nothing is installed until you click Apply.">Install</button>`
+      + `<button type="button" class="tdk-btn tdk-danger tdk-tr" data-act="deltpl" data-t="${t}" data-tip="Deletes the template, after a warning. The app leaves Template Deck's lists; its history stays in All changes.">Delete template</button>`;
   };
   const state = (c) => !c ? '' : c.state === 'running' ? '<span class="tdk-pill tdk-p-ok">running</span>' : c.state === 'stopped' ? '<span class="tdk-pill tdk-p-gray">stopped</span>'
     : c.template ? '<span class="tdk-pill tdk-p-warn">no container · template only</span>' : '<span class="tdk-pill tdk-p-bad">deleted</span>';
@@ -287,7 +287,7 @@
     loading = true;
     try {
       const before = !reset && events.length ? events[events.length - 1].ts : '';
-      const j = await get(`a=events&tpl=${encodeURIComponent(sel)}${before ? '&before=' + before : ''}`);
+      const j = await get(`a=events&tpl=${encodeURIComponent(sel)}${sel === '*' && evQ ? '&q=' + encodeURIComponent(evQ) : ''}${before ? '&before=' + before : ''}`);
       events = reset ? j.events : events.concat(j.events);
       more = j.more;
     } catch (e) { toast(e.message); }
@@ -510,10 +510,11 @@
         ? b(`data-act="tpl" data-a="unarchive" data-t="${esc(u.tpl)}"`, 'Restore', 'Puts the template back in Add Container\'s list (as a file on the flash drive). The container isn\'t created.')
           + b(`data-act="reinst" data-t="${esc(u.tpl)}"`, 'Reinstall', 'Restores the template and opens unRAID\'s Add Container page with it filled in. You click Apply and watch unRAID\'s own progress.')
           + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') : '')
-          + b(`data-act="delforever" data-t="${esc(u.tpl)}"`, 'Delete forever', 'Removes it from Template Deck for good, after a confirmation. Its history goes too.')
+          + b(`data-act="deltpl" data-t="${esc(u.tpl)}"`, 'Delete template', 'Deletes the template, after a warning. The app leaves Template Deck\'s lists; its history stays in All changes.', 'tdk-danger')
         : b(`data-act="tpl" data-a="archive" data-t="${esc(u.tpl)}"`, 'Archive', 'Removes the template file from the flash drive, so it leaves Add Container\'s list. Template Deck keeps it (with its icon) and can put it back any time.')
           + b(`data-act="reinst" data-t="${esc(u.tpl)}"`, 'Reinstall', 'Opens unRAID\'s Add Container page with this template filled in. You click Apply and watch unRAID\'s own progress.')
-          + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') + `<span data-tip="Saves the template as an .xml file."><a class="tdk-btn tdk-sm" href="${API}?a=xml&amp;id=${u.version}" download>Download .xml</a></span>` : '')}</div>`;
+          + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') + `<span data-tip="Saves the template as an .xml file."><a class="tdk-btn tdk-sm" href="${API}?a=xml&amp;id=${u.version}" download>Download .xml</a></span>` : '')
+          + b(`data-act="deltpl" data-t="${esc(u.tpl)}"`, 'Delete template', 'Deletes the template file from the flash drive, after a warning. The app leaves Template Deck\'s lists; its history stays in All changes.', 'tdk-danger')}</div>`;
   }
   async function apick(name) {
     const f = checks.folders.find((x) => x.name === name);
@@ -615,25 +616,26 @@
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="reinst" data-t="${esc(u.tpl)}">Open Add Container</button></div>`);
       }
       else if (b.dataset.do === 'reinst') { const j = await post({ action: 'reinstall', tpl: b.dataset.t }); location.href = j.url; }
-      else if (b.dataset.act === 'deltpl') {
-        const name = byKey()[b.dataset.t.toLowerCase()]?.name || b.dataset.t;
-        openWin(`<div class="tdk-warnhead"><span class="tdk-warnic" aria-hidden="true">!</span><h4 id="tdk-wh">Delete the ${esc(name)} template?</h4></div>
-          <p>The file <code>my-${esc(b.dataset.t)}.xml</code> is deleted from the flash drive, so ${esc(name)} leaves unRAID's Add Container list. This can't be undone from unRAID.</p>
-          <div class="tdk-keepbox"><b>What stays</b><ul><li>Its history in Template Deck: every version, so you can restore one later.</li><li>Its appdata folder: it isn't touched (Cleanup Appdata lists it if nothing uses it).</li></ul></div>
-          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="deltpl" data-t="${esc(b.dataset.t)}">Delete template</button></div>`);
+      else if (b.dataset.act === 'deltpl' || b.dataset.act === 'forgetask') {
+        // both take the app out of every list; its history stays in All changes, where search finds it
+        const del = b.dataset.act === 'deltpl', t = b.dataset.t;
+        const name = byKey()[t.toLowerCase()]?.name || unusedOf(t)?.name || t;
+        const u = unusedOf(t), archived = u && u.archived;
+        openWin(`<div class="tdk-warnhead"><span class="tdk-warnic" aria-hidden="true">!</span><h4 id="tdk-wh">${del ? `Delete the ${esc(name)} template?` : `Remove ${esc(name)} from the list?`}</h4></div>
+          <p>${del ? (archived ? `The copy of its template kept in Template Deck is deleted.` : `The file <code>my-${esc(t)}.xml</code> is deleted from the flash drive, so ${esc(name)} leaves unRAID's Add Container list.`) + ' ' : ''}${esc(name)} no longer appears anywhere in Template Deck: not in the side list, not in Template check.</p>
+          <div class="tdk-keepbox"><b>What stays</b><ul><li>Its entries in <b>All changes</b>, with every version (View and Download still work). Search for “${esc(name)}” there to find them.</li><li>Its appdata folder: it isn't touched.</li><li>If you install it again, it comes back by itself.</li></ul></div>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="${del ? 'deltpl' : 'forget'}" data-t="${esc(t)}">${del ? 'Delete template' : 'Remove from list'}</button></div>`);
       }
-      else if (b.dataset.do === 'deltpl') {
+      else if (b.dataset.do === 'deltpl' || b.dataset.do === 'forget') {
         b.disabled = true;
-        try { await post({ action: 'deltemplate', tpl: b.dataset.t }); closeWin(); toast('Template deleted. Its history is still here.'); }
-        catch (err) { closeWin(); toast(err.message); }
+        const del = b.dataset.do === 'deltpl';
+        try {
+          await post({ action: del ? 'deltemplate' : 'forget', tpl: b.dataset.t });
+          closeWin(); toast(del ? 'Template deleted. Its history is in All changes.' : 'Removed from the list. Its history is in All changes.');
+          if (sel.toLowerCase() === b.dataset.t.toLowerCase()) sel = '*';
+        } catch (err) { closeWin(); toast(err.message); }
         await refreshChecks(true); await refresh();
       }
-      else if (b.dataset.act === 'delforever') {
-        const u = unusedOf(b.dataset.t) || { tpl: b.dataset.t, name: byKey()[b.dataset.t.toLowerCase()]?.name || b.dataset.t };
-        openWin(`<div class="tdk-warnhead"><span class="tdk-warnic" aria-hidden="true">!</span><h4 id="tdk-wh">Delete ${esc(u.name)} for good?</h4></div><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
-          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delforever" data-t="${esc(u.tpl)}">Delete for good</button></div>`);
-      }
-      else if (b.dataset.do === 'delforever') { await post({ action: 'delforever', tpl: b.dataset.t }); closeWin(); toast('Deleted.'); await refreshChecks(true); await refresh(); }
       else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(true); $('tdk-tc').classList.add('tdk-open'); }
       else if (b.dataset.act === 'delf') {
         const d = JSON.parse($('tdk-apick').dataset.info || '{}');
@@ -691,6 +693,22 @@
   });
   root.addEventListener('change', (e) => { if (e.target.id === 'tdk-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
   $('tdk-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); play($('tdk-list')); });
+  // All changes search: asks the server (so older entries are found too), a moment after typing stops;
+  // the box is redrawn with the timeline, so the cursor is put back where it was
+  let evqTimer = 0;
+  root.addEventListener('input', (e) => {
+    if (e.target.id !== 'tdk-evq') return;
+    clearTimeout(evqTimer);
+    const v = e.target.value.trim();
+    evqTimer = setTimeout(async () => {
+      if (v === evQ) return;
+      evQ = v;
+      const box = $('tdk-evq'), pos = box ? box.selectionStart : v.length;
+      await loadEvents(true); renderTimeline();
+      const nb = $('tdk-evq');
+      if (nb) { nb.focus(); nb.setSelectionRange(pos, pos); }
+    }, 300);
+  });
   $('tdk-tcbtn').addEventListener('click', () => {
     const open = $('tdk-tc').classList.toggle('tdk-open');
     $('tdk-tcbtn').setAttribute('aria-expanded', open);

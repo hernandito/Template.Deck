@@ -60,11 +60,13 @@ case 'list':
   foreach (array_keys($tpls) as $t) $tplLower[$lc($t)] = true;
   foreach (array_keys($ctr) as $n) $ctrLower[$lc($n)] = $n;
   $list = []; $seen = [];
+  $forgot = td_forgotten();
   foreach (array_keys($all) as $t) {
     $k = $lc($t);
     if (isset($seen[$k])) continue;
     $seen[$k] = true;
     $cn = $ctrLower[$k] ?? null;
+    if (!$cn && !isset($tplLower[$k]) && isset($forgot[$k])) continue;   // removed from the lists; only in All changes
     $list[] = [
       'tpl' => $cn ?? $t, 'name' => $cn ?? name_of($t), 'state' => $cn ? $ctr[$cn] : 'gone',
       'template' => isset($tplLower[$k]), 'auto' => $cn ? isset($auto[$cn]) : false,
@@ -88,21 +90,26 @@ case 'events':
   $tpl = (string)($_GET['tpl'] ?? '*');
   $before = (int)($_GET['before'] ?? PHP_INT_MAX);
   $limit = 60;
-  if ($tpl === '*') {
-    $rows = td_rows('SELECT id, ts, tpl, kind, version, prev, data FROM events WHERE ts < :b ORDER BY ts DESC, id DESC LIMIT :l', [':b' => $before, ':l' => $limit + 1]);
-  } else {
+  // one container's history, or all of it; in All changes, q narrows it to the apps whose name matches
+  $where = []; $p = [];
+  if ($tpl !== '*') {
     if (!td_tpl_ok($tpl)) out(['error' => 'Bad name'], 400);
-    $rows = td_rows('SELECT id, ts, tpl, kind, version, prev, data FROM events WHERE (tpl = :t OR lower(tpl) = lower(:t)) AND ts < :b ORDER BY ts DESC, id DESC LIMIT :l', [':t' => $tpl, ':b' => $before, ':l' => $limit + 1]);
+    $where[] = '(tpl = :t OR lower(tpl) = lower(:t))'; $p[':t'] = $tpl;
+  } elseif (($q = trim((string)($_GET['q'] ?? ''))) !== '') {
+    $where[] = "(lower(tpl) LIKE :q ESCAPE '\\' OR lower(coalesce(json_extract(data, '$.name'), '')) LIKE :q ESCAPE '\\')";
+    $p[':q'] = '%' . addcslashes(strtolower($q), '%_\\') . '%';
   }
+  $cond = $where ? ' AND ' . implode(' AND ', $where) : '';
+  $rows = td_rows("SELECT id, ts, tpl, kind, version, prev, data FROM events WHERE ts < :b$cond ORDER BY ts DESC, id DESC LIMIT :l", $p + [':b' => $before, ':l' => $limit + 1]);
   $more = count($rows) > $limit;
   $rows = array_slice($rows, 0, $limit);
   // events at the same second as the last one shown must come in the same page
   if ($more && $rows) {
     $edge = end($rows)['ts'];
     $ids = array_column($rows, 'id');
-    $extra = td_rows('SELECT id, ts, tpl, kind, version, prev, data FROM events WHERE ts = :e' . ($tpl === '*' ? '' : ' AND (tpl = :t OR lower(tpl) = lower(:t))') . ' ORDER BY id DESC', $tpl === '*' ? [':e' => $edge] : [':e' => $edge, ':t' => $tpl]);
+    $extra = td_rows("SELECT id, ts, tpl, kind, version, prev, data FROM events WHERE ts = :e$cond ORDER BY id DESC", $p + [':e' => $edge]);
     foreach ($extra as $x) if (!in_array($x['id'], $ids)) $rows[] = $x;
-    $more = (bool)td_db()->querySingle('SELECT 1 FROM events WHERE ts < ' . (int)$edge . ($tpl === '*' ? '' : ' AND lower(tpl) = lower(' . td_q($tpl) . ')') . ' LIMIT 1');
+    $more = (bool)td_rows("SELECT 1 FROM events WHERE ts < :e$cond LIMIT 1", $p + [':e' => $edge]);
   }
   foreach ($rows as &$r) { $r['data'] = json_decode($r['data'], true) ?: []; $r['name'] = $r['data']['name'] ?? name_of($r['tpl']); foreach (['id', 'ts', 'version', 'prev'] as $k) $r[$k] = $r[$k] === null ? null : (int)$r[$k]; }
   unset($r);
@@ -478,7 +485,7 @@ function post_action($action) {
     } finally { flock($lock, LOCK_UN); fclose($lock); }
     out(['ok' => true, 'edit' => edit_url($file)]);
   }
-  if (in_array($action, ['archive', 'unarchive', 'reinstall', 'delforever', 'deltemplate'], true)) {
+  if (in_array($action, ['archive', 'unarchive', 'reinstall', 'delforever', 'deltemplate', 'forget'], true)) {
     $tpl = (string)($_POST['tpl'] ?? '');
     if (!td_tpl_ok($tpl)) out(['error' => 'Bad name.'], 400);
     $file = td_tpl_file($tpl);
@@ -502,15 +509,24 @@ function post_action($action) {
       }
       // delete a template whose container is gone: the file leaves the flash drive; its history stays here,
       // so any version can still be restored
-      if ($action === 'deltemplate') {
-        if (!is_file($file)) out(['error' => 'That template is no longer on the flash drive.'], 404);
-        $xml = file_get_contents($file);
-        $n = td_norm($xml);
-        foreach (array_keys(td_containers() ?? []) as $c) if (strcasecmp($c, $tpl) === 0 || ($n && strcasecmp($c, $n['name']) === 0)) out(['error' => "$c still exists, so its template stays."], 409);
-        td_take($tpl, $xml, $now, 'scan');   // its newest version is in the history first
-        if (!@unlink($file)) out(['error' => 'Could not remove it from the flash drive.'], 500);
-        td_add_event($now, $tpl, 'template_removed', ['name' => $n['name'] ?? $tpl, 'note' => 'Deleted from the flash drive with Template Deck. Its history stays here.']);
+      // Delete template (a file on the flash drive, or a copy archived here; "delforever" does the same now),
+      // and Remove from list (its template is already gone). Either way the app leaves every list;
+      // its history stays in All changes, with the deletion logged.
+      if ($action === 'deltemplate' || $action === 'delforever' || $action === 'forget') {
+        // Remove from list never deletes a template: while one exists, that's Delete template's job
+        if ($action === 'forget' && (is_file($file) || $arch)) out(['error' => 'It still has a template. Use Delete template instead.'], 409);
+        $xml = is_file($file) ? file_get_contents($file) : ($arch ? gzuncompress($arch[0]['xml']) : null);
+        $n = $xml !== null ? td_norm($xml) : null;
+        $name = $n['name'] ?? (td_last_version($tpl) ? (td_norm(td_last_version($tpl)['xml'])['name'] ?? $tpl) : $tpl);
+        foreach (array_keys(td_containers() ?? []) as $c) if (strcasecmp($c, $tpl) === 0 || strcasecmp($c, $name) === 0) out(['error' => "$c still exists, so it stays."], 409);
+        if ($action !== 'forget' && $xml === null) out(['error' => 'That template is no longer on the flash drive.'], 404);
+        if ($xml !== null) td_take($tpl, $xml, $now, 'scan');   // its newest version is in the history first
+        if (is_file($file) && !@unlink($file)) out(['error' => 'Could not remove it from the flash drive.'], 500);
+        if ($arch) td_db()->exec('DELETE FROM archive WHERE tpl = ' . td_q($tpl));
+        $what = $xml !== null ? 'Template deleted' : 'Removed from the list';
+        td_add_event($now, $tpl, $xml !== null ? 'template_deleted' : 'forgotten', ['name' => $name, 'note' => "$what with Template Deck. It no longer appears in Template Deck's lists; its history stays here in All changes."]);
         $t = td_meta('templates', []); unset($t[$tpl]); td_set_meta('templates', $t);
+        td_forget([$tpl, $name]);
         out(['ok' => true]);
       }
       if (!$arch) {
@@ -518,10 +534,6 @@ function post_action($action) {
         out(['error' => 'That template isn\'t in the archive.'], 404);
       }
       $xml = gzuncompress($arch[0]['xml']);
-      if ($action === 'delforever') {
-        foreach (['archive', 'versions', 'events', 'icons'] as $tb) td_db()->exec("DELETE FROM $tb WHERE tpl = " . td_q($tpl));
-        out(['ok' => true]);
-      }
       // unarchive or reinstall: put the file back (never over one that is already there)
       if (is_file($file)) out(['error' => 'A template with that name is already in Add Container\'s list.'], 409);
       $tmp = TD_TEMPLATES . '/.td-' . bin2hex(random_bytes(6)) . '.tmp';

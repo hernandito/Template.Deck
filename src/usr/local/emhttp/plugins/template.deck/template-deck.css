@@ -477,3 +477,8 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-keepbox { border: 1px solid var(--tdk-line2); border-radius: 9px; background: var(--tdk-soft); padding: 9px 12px; margin: 10px 0 4px; font-size: 13px; }
 #tdeck .tdk-keepbox b { color: var(--tdk-ok); }
 #tdeck .tdk-keepbox ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* All changes: the search box at the right of its heading */
+#tdeck input.tdk-evq { flex: none; width: 220px; height: 32px; padding: 0 10px; margin: 0 0 0 auto; border: 1px solid var(--tdk-line); border-radius: 9px;
+  background: var(--tdk-panel); color: var(--tdk-ink2); font: 13px var(--tdk-body); box-shadow: none; }
+#tdeck input.tdk-evq:focus { outline: 2px solid var(--tdk-blue); outline-offset: 1px; }

@@ -62,6 +62,13 @@ function td_scan() {
       td_icons(array_keys($ctr), $now);
     }
 
+    // an app removed from the lists comes back by itself when its container or template returns
+    if ($forgot = td_forgotten()) {
+      $back = array_change_key_case($present + ($ctr ?? []));
+      foreach (array_keys($forgot) as $k) if (isset($back[$k])) unset($forgot[$k]);
+      td_set_meta('forgotten', $forgot);
+    }
+
     // 3. autostart and auto-update, turned on or off
     foreach (['autostart' => td_autostart(), 'autoupdate' => td_autoupdate()] as $k => $set) {
       if ($set === null) continue;

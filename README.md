@@ -25,7 +25,7 @@ It lives under **Settings → Utilities → Template Deck**.
 ## Features
 
 ### The history
-- **All changes**, or one container's own history, newest first, as a timeline.
+- **All changes**, or one container's own history, newest first, as a timeline. **Search** in All changes finds every change of an app by name, including apps no longer in the lists.
 - Each change shows the setting and its old and new value. Hidden values (passwords, API keys) only say that they changed.
 - Saves are caught within seconds. **Autostart** and **auto-update** being turned on or off, and containers being **installed** or **removed**, are recorded too.
 - A **date strip** shows only the days with changes (hover one to see which containers), with a **year selector** once the history spans more than a year.
@@ -48,7 +48,8 @@ It lives under **Settings → Utilities → Template Deck**.
 ### Template check
 Collapsed under the history until you open it:
 - **Problems in your templates**: a host port used by two containers (unRAID doesn't warn about this), and folders a container maps that don't exist.
-- **Templates with no container**: pick one to see what it was, when it last ran and whether its folder is still there. **Archive** takes it out of Add Container's list (Template Deck keeps it, with its icon); **Restore** puts it back; **Reinstall** opens unRAID's Add Container page with it filled in; **Delete forever** removes an archived one.
+- **Templates with no container**: pick one to see what it was, when it last ran and whether its folder is still there. **Archive** takes it out of Add Container's list (Template Deck keeps it, with its icon); **Restore** puts it back; **Reinstall** opens unRAID's Add Container page with it filled in; **Delete template** deletes it for good.
+- **Deleting a template** (here, or from a removed container's history) takes the app out of every list in Template Deck. Its history stays in All changes, with the deletion logged, and search finds it there. An app whose template is already gone can be taken out of the list the same way (**Remove from list**). Installing the app again brings it back.
 - **Cleanup Appdata**: folders in appdata that no container, plugin or script points at. Folders that a plugin or User Script uses, git repositories, and folders you marked keep (here or in Appdata Cleanup Plus) are never listed. Deleting asks first, shows what is inside, and can't be undone.
 
 ### Appdata backup at a glance

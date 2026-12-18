@@ -3,7 +3,7 @@
  * strip and one vertical timeline, of every container (All changes) or of the one picked. */
 (function () {
   'use strict';
-  const root = document.getElementById('td');
+  const root = document.getElementById('tdeck');
   if (!root) return;
   const API = '/plugins/template.deck/include/api.php';
   const $ = (id) => document.getElementById(id);
@@ -48,12 +48,12 @@
     const letter = esc((name || '?')[0].toUpperCase());
     // a name the side list doesn't know (e.g. an app whose folder is left over) still gets its icon if one is kept
     const key = it ? (it.icon ? it.tpl : null) : (typeof c === 'string' ? c : null);
-    if (key) return `<span class="td-av td-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(key)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('td-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
-    return `<span class="td-av ${cls}">${letter}</span>`;
+    if (key) return `<span class="tdk-av tdk-has-img ${cls}"><img src="${API}?a=icon&amp;tpl=${encodeURIComponent(key)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('tdk-has-img');this.replaceWith(document.createTextNode('${letter}'))"></span>`;
+    return `<span class="tdk-av ${cls}">${letter}</span>`;
   };
   // All changes: a soft tile with an asterisk ("everything")
   const allSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8"/></svg>';
-  const allIcon = `<span class="td-av td-allic">${allSvg}</span>`;
+  const allIcon = `<span class="tdk-av tdk-allic">${allSvg}</span>`;
 
   // ---- side menu ----
   function renderList() {
@@ -61,43 +61,43 @@
     const live = list.filter((c) => c.state !== 'gone' && match(c) && (filt === 'all' || (filt === 'stopped' && c.state !== 'running')));
     const gone = hideDel ? [] : list.filter((c) => c.state === 'gone' && match(c) && (filt === 'all' || filt === 'gone'));
     const liveShown = filt === 'gone' ? [] : live;
-    const row = (c) => `<div class="td-row${c.tpl === sel ? ' td-sel' : ''}${c.state === 'gone' ? ' td-gone' : ''}" role="option" tabindex="0" aria-selected="${c.tpl === sel}" data-sel="${esc(c.tpl)}"${c.state === 'gone' ? ` title="${c.template ? 'No container: only its template is left' : 'Deleted: its last settings are kept here'}"` : ovOf(c.name)?.level === 'sick' ? ` title="${esc(ovOf(c.name).why.join(' '))}"` : ''}>
-      ${av(c, c.state === 'stopped' ? 'td-grey' : ovOf(c.name)?.level === 'sick' ? 'td-sick' : '')}<span class="td-nm">${esc(c.name)}</span><span class="td-when">${c.last ? esc(dayLabel(dayOf(c.last))) : ''}</span></div>`;
+    const row = (c) => `<div class="tdk-row${c.tpl === sel ? ' tdk-sel' : ''}${c.state === 'gone' ? ' tdk-gone' : ''}" role="option" tabindex="0" aria-selected="${c.tpl === sel}" data-sel="${esc(c.tpl)}"${c.state === 'gone' ? ` title="${c.template ? 'No container: only its template is left' : 'Deleted: its last settings are kept here'}"` : ovOf(c.name)?.level === 'sick' ? ` title="${esc(ovOf(c.name).why.join(' '))}"` : ''}>
+      ${av(c, c.state === 'stopped' ? 'tdk-grey' : ovOf(c.name)?.level === 'sick' ? 'tdk-sick' : '')}<span class="tdk-nm">${esc(c.name)}</span><span class="tdk-when">${c.last ? esc(dayLabel(dayOf(c.last))) : ''}</span></div>`;
     const recent = list.filter((c) => c.last && c.last > Date.now() / 1000 - 30 * 86400).length;
-    $('td-list').innerHTML =
-      `<div class="td-row td-all${sel === '*' ? ' td-sel' : ''}" role="option" tabindex="0" aria-selected="${sel === '*'}" data-sel="*">${allIcon}<span class="td-nm">All changes</span>${recent ? `<span class="td-pill td-p-gray" title="Containers changed in the last 30 days">${recent}</span>` : '<span></span>'}</div>` +
-      (gone.length ? `<div class="td-grp">Deleted · ${gone.length}</div>` + gone.map(row).join('') + (liveShown.length ? `<div class="td-divider"></div><div class="td-grp">Containers · ${liveShown.length}</div>` : '') : '') +
-      liveShown.map(row).join('') + (gone.length + liveShown.length ? '' : '<div class="td-empty">No container matches.</div>');
+    $('tdk-list').innerHTML =
+      `<div class="tdk-row tdk-all${sel === '*' ? ' tdk-sel' : ''}" role="option" tabindex="0" aria-selected="${sel === '*'}" data-sel="*">${allIcon}<span class="tdk-nm">All changes</span>${recent ? `<span class="tdk-pill tdk-p-gray" title="Containers changed in the last 30 days">${recent}</span>` : '<span></span>'}</div>` +
+      (gone.length ? `<div class="tdk-grp">Deleted · ${gone.length}</div>` + gone.map(row).join('') + (liveShown.length ? `<div class="tdk-divider"></div><div class="tdk-grp">Containers · ${liveShown.length}</div>` : '') : '') +
+      liveShown.map(row).join('') + (gone.length + liveShown.length ? '' : '<div class="tdk-empty">No container matches.</div>');
   }
   // the big numbers at the top: running, stopped, (should be running), unhealthy, last change
-  const stat = (n, label, cls = '', tip = '') => `<div class="td-st ${cls}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${n}</b><span>${label}</span></div>`;
+  const stat = (n, label, cls = '', tip = '') => `<div class="tdk-st ${cls}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${n}</b><span>${label}</span></div>`;
   function renderHead() {
     const lastC = list.reduce((a, c) => (c.last && (!a || c.last > a.last) ? c : a), null);
     let h = '';
     if (ov && !ov.error) {
-      h += stat(ov.running, 'running', 'td-st-ok');
+      h += stat(ov.running, 'running', 'tdk-st-ok');
       h += stat(ov.stopped, 'stopped');
-      if (ov.amber) h += stat(ov.amber, 'should be running', 'td-st-warn', 'Stopped, but set to start automatically.');
-      h += stat(ov.sick, 'unhealthy', ov.sick ? 'td-st-bad' : '', 'Running, but its own health check fails, it keeps restarting, or its WebUI doesn\'t answer.');
+      if (ov.amber) h += stat(ov.amber, 'should be running', 'tdk-st-warn', 'Stopped, but set to start automatically.');
+      h += stat(ov.sick, 'unhealthy', ov.sick ? 'tdk-st-bad' : '', 'Running, but its own health check fails, it keeps restarting, or its WebUI doesn\'t answer.');
     } else h += stat(list.filter((c) => c.state !== 'gone').length, 'containers');
-    h += `<div class="td-st td-st-last"><b>${lastC ? esc(when(lastC.last)) : '—'}</b><span>last change${lastC ? ' · ' + esc(lastC.name) : ''}</span></div>`;
-    $('td-stats').innerHTML = h;
+    h += `<div class="tdk-st tdk-st-last"><b>${lastC ? esc(when(lastC.last)) : '—'}</b><span>last change${lastC ? ' · ' + esc(lastC.name) : ''}</span></div>`;
+    $('tdk-stats').innerHTML = h;
   }
 
   // ---- the backup strip ----
   function renderBackup() {
-    const bk = $('td-bk'), b = backup;
+    const bk = $('tdk-bk'), b = backup;
     if (!b || !b.installed) { bk.hidden = true; return; }
     bk.hidden = false;
-    const sq = b.squares.map((s) => `<i class="td-tb ${s.state === 'failed' ? 'td-f' : s.state === 'ok' ? '' : 'td-n'}" data-tip="${esc(dayLabel(s.day))} · ${s.state === 'ok' ? 'ok' + (s.size ? ' · ' + size(s.size) : '') : s.state === 'failed' ? 'failed' + (s.msg ? ' · ' + s.msg.slice(0, 90) : '') : 'no backup recorded'}"></i>`).join('');
+    const sq = b.squares.map((s) => `<i class="tdk-tb ${s.state === 'failed' ? 'tdk-f' : s.state === 'ok' ? '' : 'tdk-n'}" data-tip="${esc(dayLabel(s.day))} · ${s.state === 'ok' ? 'ok' + (s.size ? ' · ' + size(s.size) : '') : s.state === 'failed' ? 'failed' + (s.msg ? ' · ' + s.msg.slice(0, 90) : '') : 'no backup recorded'}"></i>`).join('');
     let line;
-    if (!b.mounted) line = `<b class="td-bad">The backup drive isn't mounted</b> · ${esc(b.destination)}`;
-    else if (b.failedRun) line = `<b class="td-bad">${b.failedRun === 1 ? 'Last night\'s backup failed' : `No good backup for ${b.failedRun} nights`}</b> · ${esc(plain(b.lastMsg) || 'see Details')}`;
+    if (!b.mounted) line = `<b class="tdk-bad">The backup drive isn't mounted</b> · ${esc(b.destination)}`;
+    else if (b.failedRun) line = `<b class="tdk-bad">${b.failedRun === 1 ? 'Last night\'s backup failed' : `No good backup for ${b.failedRun} nights`}</b> · ${esc(plain(b.lastMsg) || 'see Details')}`;
     else line = 'Last night\'s backup went fine';
     if (b.good) line += ` · last good: ${esc(dayLabel(b.good.day))}${b.good.size ? ', ' + size(b.good.size) : ''}`;
-    bk.innerHTML = `<span class="td-lbl">Appdata backup</span><span class="td-line">${line}</span>
-      <span class="td-r"><span class="td-sq" aria-label="The backup sets kept, one square per night">${sq}</span>
-      <button type="button" class="td-btn td-sm td-tr td-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>`;
+    bk.innerHTML = `<span class="tdk-lbl">Appdata backup</span><span class="tdk-line">${line}</span>
+      <span class="tdk-r"><span class="tdk-sq" aria-label="The backup sets kept, one square per night">${sq}</span>
+      <button type="button" class="tdk-btn tdk-sm tdk-tr tdk-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>`;
   }
   // Appdata Backup's own error lines, in fewer words
   const plain = (m) => !m ? '' : /drive|Destination is unavailable/i.test(m) ? 'the backup drive wasn\'t available'
@@ -123,14 +123,14 @@
   }
   const headline = (e) => e.kind === 'autostart' || e.kind === 'autoupdate' ? `${KIND[e.kind]} turned ${e.data.on ? 'on' : 'off'}`
     : e.kind === 'change' ? changeTitle(e.data.changes) : (KIND[e.kind] || e.kind);
-  const val = (s) => s === '' || s == null ? '<span class="td-arr">(empty)</span>' : `<code>${esc(s)}</code>`;
-  const or = (s, cls) => s === '' || s == null ? '<span class="td-arr">(empty)</span>' : `<span class="${cls}">${esc(s)}</span>`;
-  const changeList = (cs) => !cs || !cs.length ? '' : '<ul class="td-ch">' + cs.map((c) => {
+  const val = (s) => s === '' || s == null ? '<span class="tdk-arr">(empty)</span>' : `<code>${esc(s)}</code>`;
+  const or = (s, cls) => s === '' || s == null ? '<span class="tdk-arr">(empty)</span>' : `<span class="${cls}">${esc(s)}</span>`;
+  const changeList = (cs) => !cs || !cs.length ? '' : '<ul class="tdk-ch">' + cs.map((c) => {
     const what = c.what ? `<code>${esc(c.what)}</code> ` : '';
-    const body = c.kind === 'add' ? `${what}<span class="td-arr">→</span>${or(c.new, 'td-new')}`
-      : c.kind === 'remove' ? `<span class="td-old">${c.what ? esc(c.what) + ' → ' : ''}${esc(c.old)}</span>`
-      : `${what}${or(c.old, 'td-old')}<span class="td-arr">→</span>${or(c.new, 'td-new')}`;
-    return `<li><span class="td-pill td-p-blue">${esc(c.label)}</span><span class="td-what">${body}</span></li>`;
+    const body = c.kind === 'add' ? `${what}<span class="tdk-arr">→</span>${or(c.new, 'tdk-new')}`
+      : c.kind === 'remove' ? `<span class="tdk-old">${c.what ? esc(c.what) + ' → ' : ''}${esc(c.old)}</span>`
+      : `${what}${or(c.old, 'tdk-old')}<span class="tdk-arr">→</span>${or(c.new, 'tdk-new')}`;
+    return `<li><span class="tdk-pill tdk-p-blue">${esc(c.label)}</span><span class="tdk-what">${body}</span></li>`;
   }).join('') + '</ul>';
   const newest = {};   // tpl -> newest version id (no Restore button on what is already the template)
   function evButtons(e) {
@@ -138,22 +138,22 @@
     // the newest version is already the template: Compare and Restore stay visible but can't be used
     const isNow = newest[e.tpl.toLowerCase()] === e.version;
     const dis = isNow ? ' disabled' : '';
-    return `<div class="td-btns">
-      <button type="button" class="td-btn td-sm td-tl" data-act="view" data-v="${e.version}" data-tip="Shows the whole template as it was after this change: ports, paths, variables and extra parameters.">View this version</button>
-      <span data-tip="${isNow ? 'This is the current template.' : 'Shows this version and today\'s side by side. Rows that differ are highlighted.'}"><button type="button" class="td-btn td-sm" data-act="cmp" data-v="${e.version}" data-tpl="${esc(e.tpl)}"${dis}>Compare with today</button></span>
-      <a class="td-btn td-sm" href="${API}?a=xml&amp;id=${e.version}" download data-tip="Saves this version as an .xml file straight away.">Download .xml</a>
-      ${e.kind === 'restored' && e.prev ? `<button type="button" class="td-btn td-sm" data-act="undo" data-ev="${e.id}" data-tpl="${esc(e.tpl)}" data-tip="Puts back the version from before this restore. Logged here as another entry.">Undo restore</button>`
-        : `<span data-tip="${isNow ? 'This is the current template.' : 'Makes this the template again (today\'s is saved first), then opens unRAID\'s edit page for you to apply.'}"><button type="button" class="td-btn td-sm" data-act="restore" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-ts="${e.ts}"${dis}>Restore this version</button></span>`}
+    return `<div class="tdk-btns">
+      <button type="button" class="tdk-btn tdk-sm tdk-tl" data-act="view" data-v="${e.version}" data-tip="Shows the whole template as it was after this change: ports, paths, variables and extra parameters.">View this version</button>
+      <span data-tip="${isNow ? 'This is the current template.' : 'Shows this version and today\'s side by side. Rows that differ are highlighted.'}"><button type="button" class="tdk-btn tdk-sm" data-act="cmp" data-v="${e.version}" data-tpl="${esc(e.tpl)}"${dis}>Compare with today</button></span>
+      <a class="tdk-btn tdk-sm" href="${API}?a=xml&amp;id=${e.version}" download data-tip="Saves this version as an .xml file straight away.">Download .xml</a>
+      ${e.kind === 'restored' && e.prev ? `<button type="button" class="tdk-btn tdk-sm" data-act="undo" data-ev="${e.id}" data-tpl="${esc(e.tpl)}" data-tip="Puts back the version from before this restore. Logged here as another entry.">Undo restore</button>`
+        : `<span data-tip="${isNow ? 'This is the current template.' : 'Makes this the template again (today\'s is saved first), then opens unRAID\'s edit page for you to apply.'}"><button type="button" class="tdk-btn tdk-sm" data-act="restore" data-v="${e.version}" data-tpl="${esc(e.tpl)}" data-ts="${e.ts}"${dis}>Restore this version</button></span>`}
     </div>`;
   }
   function evBody(e, all) {
-    const who = all ? `<button type="button" class="td-who" data-sel="${esc(e.tpl)}">${av(e.tpl)}${esc(e.name)}</button>` : '';
+    const who = all ? `<button type="button" class="tdk-who" data-sel="${esc(e.tpl)}">${av(e.tpl)}${esc(e.name)}</button>` : '';
     let body = '';
-    if (e.kind === 'restored') body += `<div class="td-restored">↺ ${e.data.undo ? 'Undid a restore: back to' : 'Back to'} the version of ${esc(dayLabel(dayOf(e.data.to)))}, ${esc(hm(e.data.to))}.</div>`;
+    if (e.kind === 'restored') body += `<div class="tdk-restored">↺ ${e.data.undo ? 'Undid a restore: back to' : 'Back to'} the version of ${esc(dayLabel(dayOf(e.data.to)))}, ${esc(hm(e.data.to))}.</div>`;
     body += changeList(e.data.changes);
-    if (e.kind === 'change' && (!e.data.changes || !e.data.changes.length)) body += '<div class="td-notep">Only details that don\'t affect the container changed.</div>';
-    if (e.data.note) body += `<div class="td-notep">${esc(e.data.note)}</div>`;
-    return `<div class="td-top"><span class="td-t">${hm(e.ts)}</span>${who}<span class="td-h">${esc(headline(e))}</span></div>${body}${evButtons(e)}`;
+    if (e.kind === 'change' && (!e.data.changes || !e.data.changes.length)) body += '<div class="tdk-notep">Only details that don\'t affect the container changed.</div>';
+    if (e.data.note) body += `<div class="tdk-notep">${esc(e.data.note)}</div>`;
+    return `<div class="tdk-top"><span class="tdk-t">${hm(e.ts)}</span>${who}<span class="tdk-h">${esc(headline(e))}</span></div>${body}${evButtons(e)}`;
   }
   function renderTimeline() {
     const all = sel === '*';
@@ -173,32 +173,32 @@
       const dc = days.find((y) => y.day === g.day);
       // days before installation come from that night's backup log or Docker Reports snapshot
       const early = installedDay && g.day < installedDay;
-      const acc = dc && dc.ctr ? `<div class="td-acc td-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}><b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="td-fold"><div><div class="td-inner"></div></div></div></div>` : '';
-      html += `<li data-day="${g.day}"><div class="td-dh"><div class="td-dl"><b>${esc(dayLabel(g.day, true))}</b><span class="td-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>${acc}</div>`;
-      real.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
+      const acc = dc && dc.ctr ? `<div class="tdk-acc tdk-dayacc" data-dayctr="${g.day}"><button type="button" aria-expanded="false"${early ? ' data-tip="From your Appdata Backup log or Docker Reports snapshot of that day."' : ''}><b>Containers on this day</b> (${dc.ctr} · ${dc.run} running${early ? ', from your backups' : ''})</button><div class="tdk-fold"><div><div class="tdk-inner"></div></div></div></div>` : '';
+      html += `<li data-day="${g.day}"><div class="tdk-dh"><div class="tdk-dl"><b>${esc(dayLabel(g.day, true))}</b><span class="tdk-n">${all && real.length ? plural(real.length, 'change') : ''}</span></div>${acc}</div>`;
+      real.forEach((e) => { html += `<div class="tdk-ev">${evBody(e, all)}</div>`; });
       // the first time templates were recorded: on the oldest day this is where the history starts
       if (firsts.length && all) {
         const oldest = !more && g === groups[groups.length - 1];
         const src = (firsts[0].data.note || '').match(/^From (.+?)\.?$/);
         const where = src ? `in ${src[1]}` : 'when Template Deck was installed';
-        html += `<div class="td-ev"><div class="td-start"><div class="td-top"><span class="td-t">${hm(firsts[0].ts)}</span><span class="td-h">${oldest ? 'History starts here' : plural(firsts.length, 'new template')}</span></div>
-          <div class="td-notep">${plural(firsts.length, 'template')} found ${esc(where)}.${oldest ? ' Every change after this is recorded; nothing earlier can be recovered.' : ''}</div>
-          <div class="td-tiles">${firsts.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map((e) => `<button type="button" class="td-tile" data-sel="${esc(e.tpl)}" data-tip="Open ${esc(e.name)}'s history">${av(e.tpl)}<span class="td-tn">${esc(e.name)}</span></button>`).join('')}</div></div></div>`;
-      } else firsts.forEach((e) => { html += `<div class="td-ev">${evBody(e, all)}</div>`; });
-      if (!all && otherNames(g.day).length) html += `<div class="td-acc" data-also="${g.day}"><button type="button" aria-expanded="false"><span class="td-car">▸</span> Also changed this day: <b>${esc(otherNames(g.day).join(', '))}</b></button><div class="td-fold"><div><div class="td-inner"></div></div></div></div>`;
+        html += `<div class="tdk-ev"><div class="tdk-start"><div class="tdk-top"><span class="tdk-t">${hm(firsts[0].ts)}</span><span class="tdk-h">${oldest ? 'History starts here' : plural(firsts.length, 'new template')}</span></div>
+          <div class="tdk-notep">${plural(firsts.length, 'template')} found ${esc(where)}.${oldest ? ' Every change after this is recorded; nothing earlier can be recovered.' : ''}</div>
+          <div class="tdk-tiles">${firsts.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map((e) => `<button type="button" class="tdk-tile" data-sel="${esc(e.tpl)}" data-tip="Open ${esc(e.name)}'s history">${av(e.tpl)}<span class="tdk-tn">${esc(e.name)}</span></button>`).join('')}</div></div></div>`;
+      } else firsts.forEach((e) => { html += `<div class="tdk-ev">${evBody(e, all)}</div>`; });
+      if (!all && otherNames(g.day).length) html += `<div class="tdk-acc" data-also="${g.day}"><button type="button" aria-expanded="false"><span class="tdk-car">▸</span> Also changed this day: <b>${esc(otherNames(g.day).join(', '))}</b></button><div class="tdk-fold"><div><div class="tdk-inner"></div></div></div></div>`;
       html += '</li>';
     });
-    if (more) html += `<li class="td-more"><button type="button" class="td-btn td-sm" data-act="more">Show older</button></li>`;
-    if (!groups.length) html = '<li><div class="td-empty">Nothing recorded yet.</div></li>';
+    if (more) html += `<li class="tdk-more"><button type="button" class="tdk-btn tdk-sm" data-act="more">Show older</button></li>`;
+    if (!groups.length) html = '<li><div class="tdk-empty">Nothing recorded yet.</div></li>';
 
     const head = all
-      ? `<div class="td-thead"><span class="td-av td-lg td-allic">${allSvg}</span><div class="td-grow"><h3>All changes</h3><div class="td-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
-      : `<div class="td-thead">${av(c || sel, 'td-lg' + (c && c.state !== 'running' ? ' td-grey' : ''))}<div class="td-grow"><h3 class="td-c">${esc(c ? c.name : sel)}</h3><div class="td-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
-          <div class="td-btns">${c && c.state !== 'gone' ? `<button type="button" class="td-btn td-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}</div></div>`;
-    $('td-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="td-tline" id="td-tline">${html}</ol>`;
+      ? `<div class="tdk-thead"><span class="tdk-av tdk-lg tdk-allic">${allSvg}</span><div class="tdk-grow"><h3>All changes</h3><div class="tdk-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
+      : `<div class="tdk-thead">${av(c || sel, 'tdk-lg' + (c && c.state !== 'running' ? ' tdk-grey' : ''))}<div class="tdk-grow"><h3 class="tdk-c">${esc(c ? c.name : sel)}</h3><div class="tdk-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
+          <div class="tdk-btns">${c && c.state !== 'gone' ? `<button type="button" class="tdk-btn tdk-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}</div></div>`;
+    $('tdk-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="tdk-tline" id="tdk-tline">${html}</ol>`;
   }
-  const state = (c) => !c ? '' : c.state === 'running' ? '<span class="td-pill td-p-ok">running</span>' : c.state === 'stopped' ? '<span class="td-pill td-p-gray">stopped</span>'
-    : c.template ? '<span class="td-pill td-p-warn">no container · template only</span>' : '<span class="td-pill td-p-bad">deleted</span>';
+  const state = (c) => !c ? '' : c.state === 'running' ? '<span class="tdk-pill tdk-p-ok">running</span>' : c.state === 'stopped' ? '<span class="tdk-pill tdk-p-gray">stopped</span>'
+    : c.template ? '<span class="tdk-pill tdk-p-warn">no container · template only</span>' : '<span class="tdk-pill tdk-p-bad">deleted</span>';
 
   // the date strip: days with changes, newest first, one year at a time
   function strip() {
@@ -210,11 +210,11 @@
     let lastM = '', h = '';
     shown.forEach((d) => {
       const m = MON[Number(d.day.slice(5, 7)) - 1];
-      if (m !== lastM) { h += `<span class="td-m">${m}</span>`; lastM = m; }
+      if (m !== lastM) { h += `<span class="tdk-m">${m}</span>`; lastM = m; }
       const tip = `${dayLabel(d.day)} · ${d.names.length ? d.names.join(', ') : ''}${d.first ? (d.names.length ? ' · ' : '') + 'history starts (' + plural(d.first, 'template') + ')' : ''}`;
-      h += `<button type="button" class="td-day td-tb" data-day="${d.day}" data-tip="${esc(tip)}">${Number(d.day.slice(8))}${d.n > 1 ? `<sup>${d.n}</sup>` : ''}</button>`;
+      h += `<button type="button" class="tdk-day tdk-tb" data-day="${d.day}" data-tip="${esc(tip)}">${Number(d.day.slice(8))}${d.n > 1 ? `<sup>${d.n}</sup>` : ''}</button>`;
     });
-    return `<div class="td-stripw">${years.length > 1 ? `<select class="td-year" id="td-year" aria-label="Year">${years.map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select>` : ''}<div class="td-strip" aria-label="Days with changes">${h}</div></div>`;
+    return `<div class="tdk-stripw">${years.length > 1 ? `<select class="tdk-year" id="tdk-year" aria-label="Year">${years.map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select>` : ''}<div class="tdk-strip" aria-label="Days with changes">${h}</div></div>`;
   }
 
   async function loadEvents(reset) {
@@ -231,69 +231,69 @@
   async function jumpTo(day) {
     while (!events.some((e) => dayOf(e.ts) <= day) && more) await loadEvents(false);
     renderTimeline();
-    const li = root.querySelector(`#td-tline > li[data-day="${day}"]`) || [...root.querySelectorAll('#td-tline > li[data-day]')].find((x) => x.dataset.day <= day);
-    root.querySelectorAll('.td-day').forEach((b) => b.classList.toggle('td-on', b.dataset.day === day));
+    const li = root.querySelector(`#tdk-tline > li[data-day="${day}"]`) || [...root.querySelectorAll('#tdk-tline > li[data-day]')].find((x) => x.dataset.day <= day);
+    root.querySelectorAll('.tdk-day').forEach((b) => b.classList.toggle('tdk-on', b.dataset.day === day));
     if (li) li.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   // replays the ease-in on something just redrawn by a click (not by the background refresh)
-  const play = (el) => { if (!el) return; el.classList.remove('td-anim'); void el.offsetWidth; el.classList.add('td-anim'); };
+  const play = (el) => { if (!el) return; el.classList.remove('tdk-anim'); void el.offsetWidth; el.classList.add('tdk-anim'); };
   async function select(tpl) {
     sel = tpl;
     renderList();
-    const p = $('td-tlp');
-    p.classList.add('td-busy');   // the old history dims while the new one loads
-    try { await loadEvents(true); renderTimeline(); } finally { p.classList.remove('td-busy'); }
+    const p = $('tdk-tlp');
+    p.classList.add('tdk-busy');   // the old history dims while the new one loads
+    try { await loadEvents(true); renderTimeline(); } finally { p.classList.remove('tdk-busy'); }
     play(p);
   }
 
   // ---- windows ----
-  const shade = $('td-shade'), win = $('td-win');
+  const shade = $('tdk-shade'), win = $('tdk-win');
   let lastFocus = null;
-  function openWin(html, wide) { lastFocus = document.activeElement; win.className = 'td-win' + (wide ? ' td-wide' : ''); win.innerHTML = html; shade.hidden = false; (win.querySelector('.td-go:not([disabled])') || win.querySelector('[data-close]') || win).focus(); }
+  function openWin(html, wide) { lastFocus = document.activeElement; win.className = 'tdk-win' + (wide ? ' tdk-wide' : ''); win.innerHTML = html; shade.hidden = false; (win.querySelector('.tdk-go:not([disabled])') || win.querySelector('[data-close]') || win).focus(); }
   function closeWin() { shade.hidden = true; win.innerHTML = ''; if (lastFocus) lastFocus.focus(); }
-  function toast(t) { const d = document.createElement('div'); d.className = 'td-toast'; d.setAttribute('role', 'status'); d.textContent = t; root.append(d); setTimeout(() => d.remove(), 3200); }
+  function toast(t) { const d = document.createElement('div'); d.className = 'tdk-toast'; d.setAttribute('role', 'status'); d.textContent = t; root.append(d); setTimeout(() => d.remove(), 3200); }
   const SECTIONS = [['Port', 'Ports'], ['Path', 'Paths'], ['Variable', 'Variables'], ['Label', 'Labels'], ['Device', 'Devices']];
   async function viewWin(id) {
     const v = await get('a=version&id=' + id);
     const n = v.norm, c = Object.values(n.config);
     const F = { Repository: 'Image', Network: 'Network', MyIP: 'Fixed IP', WebUI: 'WebUI', Privileged: 'Privileged', ExtraParams: 'Extra parameters', PostArgs: 'Post arguments', CPUset: 'CPU pinning', Shell: 'Console shell', ExtraNetworks: 'Extra networks' };
     const gen = Object.entries(F).filter(([k]) => n.fields[k]).map(([k, l]) => `<tr><td>${l}</td><td><code>${esc(n.fields[k])}</code></td></tr>`).join('');
-    const sec = SECTIONS.map(([t, l]) => { const rows = c.filter((x) => x.type === t); return rows.length ? `<div class="td-secl">${l}</div><table class="td-kv">` + rows.map((x) => `<tr><td>${esc(x.name || x.target)}${x.target && x.name && x.name !== x.target ? `<br><code>${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="td-arr">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>' : ''; }).join('');
-    openWin(`<h4 id="td-wh">${esc(n.name || v.tpl)} <span style="color:var(--td-muted);font-weight:500">· ${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</span></h4>
-      <div class="td-sub">Read only: the template as it was, the way unRAID's edit page lists it. Hidden values (passwords, keys) stay hidden.</div>
-      <div class="td-secl">General</div><table class="td-kv">${gen}</table>${sec}
-      <div class="td-wbtns"><a class="td-btn" href="${API}?a=xml&amp;id=${v.id}" download>Download .xml</a><button type="button" class="td-btn" data-close>Close</button></div>`, false);
+    const sec = SECTIONS.map(([t, l]) => { const rows = c.filter((x) => x.type === t); return rows.length ? `<div class="tdk-secl">${l}</div><table class="tdk-kv">` + rows.map((x) => `<tr><td>${esc(x.name || x.target)}${x.target && x.name && x.name !== x.target ? `<br><code>${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="tdk-arr">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>' : ''; }).join('');
+    openWin(`<h4 id="tdk-wh">${esc(n.name || v.tpl)} <span style="color:var(--tdk-muted);font-weight:500">· ${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</span></h4>
+      <div class="tdk-sub">Read only: the template as it was, the way unRAID's edit page lists it. Hidden values (passwords, keys) stay hidden.</div>
+      <div class="tdk-secl">General</div><table class="tdk-kv">${gen}</table>${sec}
+      <div class="tdk-wbtns"><a class="tdk-btn" href="${API}?a=xml&amp;id=${v.id}" download>Download .xml</a><button type="button" class="tdk-btn" data-close>Close</button></div>`, false);
   }
   async function cmpWin(id, tpl, against) {
     const [vs, cmp] = await Promise.all([get('a=versions&tpl=' + encodeURIComponent(tpl)), get(`a=compare&x=${id}&y=${against || 'now'}`)]);
     const opt = (sel, nowOpt) => (nowOpt ? `<option value="now"${sel === 'now' ? ' selected' : ''}>Today (current)</option>` : '') + vs.versions.map((v) => `<option value="${v.id}"${String(v.id) === String(sel) ? ' selected' : ''}>${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</option>`).join('');
     const only = win.dataset.only !== 'no';
     const rows = cmp.rows.filter((r) => r[3] || !only);
-    openWin(`<h4 id="td-wh">${esc(byKey()[tpl.toLowerCase()]?.name || tpl)}: compare</h4><div class="td-sub">Rows that differ are highlighted. Pick any two versions.</div>
-      <div class="td-btns" style="margin-bottom:8px;align-items:center"><select class="td-dd" id="td-cx" aria-label="Left version">${opt(id)}</select><span style="color:var(--td-muted)">vs</span><select class="td-dd" id="td-cy" aria-label="Right version">${opt(against || 'now', true)}</select></div>
-      <div style="overflow-x:auto"><table class="td-kv td-cmp"><tr><th>Setting</th><th>${esc(dayLabel(dayOf(cmp.x.ts)))}</th><th>${against && against !== 'now' ? esc(dayLabel(dayOf(cmp.y.ts))) : 'Today'}</th></tr>
-      ${rows.length ? rows.map((r) => `<tr class="${r[3] ? 'td-d' : ''}"><td>${esc(r[0])}</td><td>${r[1] == null ? '<span class="td-arr">(none)</span>' : val(r[1])}</td><td>${r[2] == null ? '<span class="td-arr">(none)</span>' : val(r[2])}</td></tr>`).join('') : '<tr><td colspan="3">These two versions are the same.</td></tr>'}</table></div>
-      <div class="td-wbtns"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-right:auto"><input type="checkbox" id="td-only"${only ? ' checked' : ''}> Only show differences</label><button type="button" class="td-btn" data-close>Close</button></div>`, true);
+    openWin(`<h4 id="tdk-wh">${esc(byKey()[tpl.toLowerCase()]?.name || tpl)}: compare</h4><div class="tdk-sub">Rows that differ are highlighted. Pick any two versions.</div>
+      <div class="tdk-btns" style="margin-bottom:8px;align-items:center"><select class="tdk-dd" id="tdk-cx" aria-label="Left version">${opt(id)}</select><span style="color:var(--tdk-muted)">vs</span><select class="tdk-dd" id="tdk-cy" aria-label="Right version">${opt(against || 'now', true)}</select></div>
+      <div style="overflow-x:auto"><table class="tdk-kv tdk-cmp"><tr><th>Setting</th><th>${esc(dayLabel(dayOf(cmp.x.ts)))}</th><th>${against && against !== 'now' ? esc(dayLabel(dayOf(cmp.y.ts))) : 'Today'}</th></tr>
+      ${rows.length ? rows.map((r) => `<tr class="${r[3] ? 'tdk-d' : ''}"><td>${esc(r[0])}</td><td>${r[1] == null ? '<span class="tdk-arr">(none)</span>' : val(r[1])}</td><td>${r[2] == null ? '<span class="tdk-arr">(none)</span>' : val(r[2])}</td></tr>`).join('') : '<tr><td colspan="3">These two versions are the same.</td></tr>'}</table></div>
+      <div class="tdk-wbtns"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-right:auto"><input type="checkbox" id="tdk-only"${only ? ' checked' : ''}> Only show differences</label><button type="button" class="tdk-btn" data-close>Close</button></div>`, true);
     win.dataset.cmp = JSON.stringify([tpl]);
-    const re = () => cmpWin($('td-cx').value, tpl, $('td-cy').value);
-    $('td-cx').onchange = re; $('td-cy').onchange = re;
-    $('td-only').onchange = (e) => { win.dataset.only = e.target.checked ? 'yes' : 'no'; re(); };
+    const re = () => cmpWin($('tdk-cx').value, tpl, $('tdk-cy').value);
+    $('tdk-cx').onchange = re; $('tdk-cy').onchange = re;
+    $('tdk-only').onchange = (e) => { win.dataset.only = e.target.checked ? 'yes' : 'no'; re(); };
   }
   function restoreWin(id, tpl, ts) {
     const name = byKey()[tpl.toLowerCase()]?.name || tpl;
     const live = byKey()[tpl.toLowerCase()]?.state;
-    openWin(`<h4 id="td-wh">Restore <span class="td-fn">${esc(name)}</span> to the ${esc(dayLabel(dayOf(ts)))}, ${hm(ts)} version?</h4>
+    openWin(`<h4 id="tdk-wh">Restore <span class="tdk-fn">${esc(name)}</span> to the ${esc(dayLabel(dayOf(ts)))}, ${hm(ts)} version?</h4>
       <p>Today's template is saved first, so this shows up in the history with an <b>Undo restore</b> button.</p>
-      <ol class="td-steps"><li>Saves today's template in Template Deck.</li><li>Puts the ${esc(dayLabel(dayOf(ts)))} version in place on the flash drive.</li><li>Opens unRAID's edit page for ${esc(name)}: <b>you</b> click Apply to recreate the container.</li></ol>
-      ${live === 'running' || live === 'stopped' ? `<p class="td-warnline">${esc(name)} keeps running unchanged until you click Apply there.</p>` : '<p class="td-warnline">There is no container right now: Apply on the edit page creates it.</p>'}
-      <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-go" data-do="restore" data-v="${id}">Restore and open Edit</button></div>`);
+      <ol class="tdk-steps"><li>Saves today's template in Template Deck.</li><li>Puts the ${esc(dayLabel(dayOf(ts)))} version in place on the flash drive.</li><li>Opens unRAID's edit page for ${esc(name)}: <b>you</b> click Apply to recreate the container.</li></ol>
+      ${live === 'running' || live === 'stopped' ? `<p class="tdk-warnline">${esc(name)} keeps running unchanged until you click Apply there.</p>` : '<p class="tdk-warnline">There is no container right now: Apply on the edit page creates it.</p>'}
+      <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="restore" data-v="${id}">Restore and open Edit</button></div>`);
   }
   function undoWin(ev, tpl) {
     const name = byKey()[tpl.toLowerCase()]?.name || tpl;
-    openWin(`<h4 id="td-wh">Undo the restore of <span class="td-fn">${esc(name)}</span>?</h4>
+    openWin(`<h4 id="tdk-wh">Undo the restore of <span class="tdk-fn">${esc(name)}</span>?</h4>
       <p>The template goes back to the version it had just before the restore. This is recorded in the history too.</p>
-      <p class="td-warnline">Then open unRAID's edit page and click Apply for the container to use it.</p>
-      <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-go" data-do="undo" data-ev="${ev}">Undo and open Edit</button></div>`);
+      <p class="tdk-warnline">Then open unRAID's edit page and click Apply for the container to use it.</p>
+      <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="undo" data-ev="${ev}">Undo and open Edit</button></div>`);
   }
   async function doRestore(fields) {
     win.querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -309,48 +309,48 @@
     const b = backup;
     if (!b) return;
     const maxB = b.biggest.length ? b.biggest[0][1] : 1;
-    const logs = (b.log || []).map((l) => `<span class="${l.includes('[❌]') ? 'td-e' : l.includes('[⚠️]') ? 'td-w' : ''}">${esc(l)}</span>`).join('\n');
-    const sets = b.sets.map((s) => `<tr><td>${esc(dayLabel(s.day))}</td><td>${s.ok ? '<span class="td-pill td-p-ok">ok</span>' : '<span class="td-pill td-p-bad">failed</span>'}</td><td>${size(s.size)}</td></tr>`).join('');
-    openWin(`<h4 id="td-wh">Appdata backup</h4><div class="td-sub">From the Appdata Backup plugin. Read only: Template Deck never changes its settings or backups.</div>
+    const logs = (b.log || []).map((l) => `<span class="${l.includes('[❌]') ? 'tdk-e' : l.includes('[⚠️]') ? 'tdk-w' : ''}">${esc(l)}</span>`).join('\n');
+    const sets = b.sets.map((s) => `<tr><td>${esc(dayLabel(s.day))}</td><td>${s.ok ? '<span class="tdk-pill tdk-p-ok">ok</span>' : '<span class="tdk-pill tdk-p-bad">failed</span>'}</td><td>${size(s.size)}</td></tr>`).join('');
+    openWin(`<h4 id="tdk-wh">Appdata backup</h4><div class="tdk-sub">From the Appdata Backup plugin. Read only: Template Deck never changes its settings or backups.</div>
       ${b.good ? `<p>Last good backup: <b>${esc(dayLabel(b.good.day))}</b>${b.good.size ? ', ' + size(b.good.size) : ''}${b.good.duration ? ', took ' + dur(b.good.duration) : ''}. ${b.apps} apps in the newest set.</p>` : '<p>No good backup found.</p>'}
-      ${b.failedRun ? `<p class="td-warnline">${b.failedRun === 1 ? 'Last night failed' : b.failedRun + ' nights in a row failed'}. Last night: ${esc(plain(b.lastMsg))}.</p>${b.lastMsg ? `<p style="font-size:12px;color:var(--td-muted)">${esc(b.lastMsg)}</p>` : ''}` : ''}
-      ${b.biggest.length ? `<div class="td-secl">Biggest in the newest set</div><ul class="td-bars">${b.biggest.map(([n, s]) => `<li><span>${esc(n)}</span><span class="td-bar"><i style="width:${Math.max(3, Math.round(s / maxB * 100))}%"></i></span><span class="td-num">${size(s)}</span></li>`).join('')}</ul>` : ''}
-      <div class="td-secl">Sets on ${esc(b.destination)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</div>
-      <table class="td-kv"><tr><th>Night</th><th>Result</th><th>Size</th></tr>${sets}</table>
-      <p style="font-size:12.5px;color:var(--td-muted);margin-top:6px">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days. It skips that clean-up after a run with errors.</p>
-      ${logs ? `<div class="td-secl">Last run's log</div><pre class="td-log">${logs}</pre>` : ''}
-      <div class="td-wbtns"><a class="td-btn" href="/Settings/AB.Main" data-tip="Opens the Appdata Backup plugin's own page.">Open Appdata Backup</a><button type="button" class="td-btn" data-close>Close</button></div>`, true);
+      ${b.failedRun ? `<p class="tdk-warnline">${b.failedRun === 1 ? 'Last night failed' : b.failedRun + ' nights in a row failed'}. Last night: ${esc(plain(b.lastMsg))}.</p>${b.lastMsg ? `<p style="font-size:12px;color:var(--tdk-muted)">${esc(b.lastMsg)}</p>` : ''}` : ''}
+      ${b.biggest.length ? `<div class="tdk-secl">Biggest in the newest set</div><ul class="tdk-bars">${b.biggest.map(([n, s]) => `<li><span>${esc(n)}</span><span class="tdk-bar"><i style="width:${Math.max(3, Math.round(s / maxB * 100))}%"></i></span><span class="tdk-num">${size(s)}</span></li>`).join('')}</ul>` : ''}
+      <div class="tdk-secl">Sets on ${esc(b.destination)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</div>
+      <table class="tdk-kv"><tr><th>Night</th><th>Result</th><th>Size</th></tr>${sets}</table>
+      <p style="font-size:12.5px;color:var(--tdk-muted);margin-top:6px">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days. It skips that clean-up after a run with errors.</p>
+      ${logs ? `<div class="tdk-secl">Last run's log</div><pre class="tdk-log">${logs}</pre>` : ''}
+      <div class="tdk-wbtns"><a class="tdk-btn" href="/Settings/AB.Main" data-tip="Opens the Appdata Backup plugin's own page.">Open Appdata Backup</a><button type="button" class="tdk-btn" data-close>Close</button></div>`, true);
   }
 
   // ---- the container strip and its popup (Phase 2) ----
   const ago = (ts) => { if (!ts) return ''; let s = Date.now() / 1000 - ts; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' minutes'; s /= 3600; if (s < 48) return Math.round(s) + ' hours'; return Math.round(s / 24) + ' days'; };
   const webuiOf = (c) => c.webui ? c.webui.replace('[IP]', c.ip || location.hostname) : '';
   function renderOverview() {
-    const box = $('td-ov');
+    const box = $('tdk-ov');
     // the strip always shows (it holds the numbers); only the container grid needs Docker
     renderHead();
-    if (!ov || ov.error) { $('td-ovbtn').hidden = true; box.classList.remove('td-open'); return; }
-    $('td-ovbtn').hidden = false;
+    if (!ov || ov.error) { $('tdk-ovbtn').hidden = true; box.classList.remove('tdk-open'); return; }
+    $('tdk-ovbtn').hidden = false;
     let open = false;
-    try { open = localStorage.getItem('td-ov-open') === '1'; } catch (e) { /* private window */ }
-    box.classList.toggle('td-open', open);
-    $('td-ovbtn').setAttribute('aria-expanded', open);
-    $('td-grid').innerHTML = ov.containers.map((c) => {
-      const cls = c.level === 'sick' ? 'td-sick' : c.level === 'amber' ? 'td-off td-amber' : c.state !== 'running' ? 'td-off' : '';
+    try { open = localStorage.getItem('tdk-ov-open') === '1'; } catch (e) { /* private window */ }
+    box.classList.toggle('tdk-open', open);
+    $('tdk-ovbtn').setAttribute('aria-expanded', open);
+    $('tdk-grid').innerHTML = ov.containers.map((c) => {
+      const cls = c.level === 'sick' ? 'tdk-sick' : c.level === 'amber' ? 'tdk-off tdk-amber' : c.state !== 'running' ? 'tdk-off' : '';
       const tip = c.name + (c.level === 'ok' ? (c.state === 'running' ? '' : ' · stopped') : ' · ' + c.why[0].replace(/\.$/, ''));
-      const inner = c.icon ? `<img src="${API}?a=icon&amp;tpl=${encodeURIComponent(c.name)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'td-ltr',textContent:'${esc(c.name[0].toUpperCase())}'}))">` : `<span class="td-ltr">${esc(c.name[0].toUpperCase())}</span>`;
-      return `<button type="button" class="td-ico td-tb ${cls}" data-act="pop" data-c="${esc(c.name)}" data-tip="${esc(tip)}" aria-label="${esc(c.name)}">${inner}</button>`;
+      const inner = c.icon ? `<img src="${API}?a=icon&amp;tpl=${encodeURIComponent(c.name)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tdk-ltr',textContent:'${esc(c.name[0].toUpperCase())}'}))">` : `<span class="tdk-ltr">${esc(c.name[0].toUpperCase())}</span>`;
+      return `<button type="button" class="tdk-ico tdk-tb ${cls}" data-act="pop" data-c="${esc(c.name)}" data-tip="${esc(tip)}" aria-label="${esc(c.name)}">${inner}</button>`;
     }).join('');
   }
   function popWin(name) {
     const c = ovOf(name);
     if (!c) { toast('That container no longer exists.'); return; }
     const run = c.state === 'running', web = webuiOf(c);
-    const pill = c.level === 'sick' ? `<span class="td-pill td-p-bad">${run ? 'running · not healthy' : 'not working'}</span>`
-      : run ? `<span class="td-pill td-p-ok">running · up ${ago(c.since)}</span>`
-      : c.level === 'amber' ? '<span class="td-pill td-p-warn">stopped · set to start automatically</span>' : '<span class="td-pill td-p-gray">stopped</span>';
-    const why = c.why.length ? `<div class="td-why td-${c.level === 'sick' ? 'sick' : 'amber'}"><b>${c.level === 'sick' ? (run ? 'Running, but not working.' : 'Not working.') : 'Should be running.'}</b><ul>${c.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-      <div style="color:var(--td-muted);margin-top:4px">${c.level === 'sick' ? 'Look at its logs first, then try Restart.' : 'Start it, or turn off its autostart if it should stay stopped.'}</div></div>` : '';
+    const pill = c.level === 'sick' ? `<span class="tdk-pill tdk-p-bad">${run ? 'running · not healthy' : 'not working'}</span>`
+      : run ? `<span class="tdk-pill tdk-p-ok">running · up ${ago(c.since)}</span>`
+      : c.level === 'amber' ? '<span class="tdk-pill tdk-p-warn">stopped · set to start automatically</span>' : '<span class="tdk-pill tdk-p-gray">stopped</span>';
+    const why = c.why.length ? `<div class="tdk-why tdk-${c.level === 'sick' ? 'sick' : 'amber'}"><b>${c.level === 'sick' ? (run ? 'Running, but not working.' : 'Not working.') : 'Should be running.'}</b><ul>${c.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+      <div style="color:var(--tdk-muted);margin-top:4px">${c.level === 'sick' ? 'Look at its logs first, then try Restart.' : 'Start it, or turn off its autostart if it should stay stopped.'}</div></div>` : '';
     // small line icons, one per action
     const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const I = {
@@ -363,25 +363,25 @@
       edit: ic('<path d="M15 5l4 4L8 20H4v-4z"/>'),
       remove: ic('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>'),
     };
-    const b = (attr, icon, label, tip, cls = '', dis = false) => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn ${cls}" ${attr}${dis ? ' disabled' : ''}>${icon}${label}</button></span>`;
-    const a = (href, icon, label, tip, ext) => `<span data-tip="${esc(tip)}"><a class="td-btn" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${icon}${label}</a></span>`;
-    openWin(`<div class="td-cpop"><div class="td-ct">${av(c.name, 'td-xl' + (run ? '' : ' td-grey'))}<div class="td-ctx"><b id="td-wh">${esc(c.name)}</b>${pill}
-      <div class="td-cimg">${esc(c.image)}</div></div></div>${why}
-      <div class="td-acts">
-        <span class="td-al">Run</span>${run
+    const b = (attr, icon, label, tip, cls = '', dis = false) => `<span data-tip="${esc(tip)}"><button type="button" class="tdk-btn ${cls}" ${attr}${dis ? ' disabled' : ''}>${icon}${label}</button></span>`;
+    const a = (href, icon, label, tip, ext) => `<span data-tip="${esc(tip)}"><a class="tdk-btn" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${icon}${label}</a></span>`;
+    openWin(`<div class="tdk-cpop"><div class="tdk-ct">${av(c.name, 'tdk-xl' + (run ? '' : ' tdk-grey'))}<div class="tdk-ctx"><b id="tdk-wh">${esc(c.name)}</b>${pill}
+      <div class="tdk-cimg">${esc(c.image)}</div></div></div>${why}
+      <div class="tdk-acts">
+        <span class="tdk-al">Run</span>${run
           ? b(`data-act="cact" data-a="stop" data-c="${esc(c.name)}"`, I.stop, 'Stop', 'Stops the container.') + b(`data-act="cact" data-a="restart" data-c="${esc(c.name)}"`, I.restart, 'Restart', 'Stops it and starts it again.')
-          : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, I.start, 'Start', 'Starts the container.', 'td-go') + b('', I.restart, 'Restart', 'Start the container first.', '', true)}
-        <span class="td-al">Open</span>
+          : b(`data-act="cact" data-a="start" data-c="${esc(c.name)}"`, I.start, 'Start', 'Starts the container.', 'tdk-go') + b('', I.restart, 'Restart', 'Start the container first.', '', true)}
+        <span class="tdk-al">Open</span>
           ${web && run ? a(web, I.web, 'WebUI', 'Opens the app\'s web page in a new tab.', true) : b('', I.web, 'WebUI', web ? 'Start the container first.' : 'This container has no WebUI.', '', true)}
           ${b(`data-act="logs" data-c="${esc(c.name)}"`, I.logs, 'Logs', 'Opens unRAID\'s log window for this container.')}
         <span></span>
           ${b(`data-act="console" data-c="${esc(c.name)}" data-sh="${esc(c.shell)}"`, I.console, 'Console', run ? 'Opens unRAID\'s console window inside this container.' : 'Start the container first.', '', !run)}
           ${b(`data-sel="${esc(c.tpl)}"`, I.history, 'History', 'Shows this container\'s template history.')}
-        <span class="td-al">Manage</span>
+        <span class="tdk-al">Manage</span>
           ${c.edit ? a(c.edit, I.edit, 'Edit', 'Opens unRAID\'s edit page for this container.') : b('', I.edit, 'Edit', 'Its template is missing, so unRAID can\'t edit it.', '', true)}
-          ${b(`data-act="rmask" data-c="${esc(c.name)}"`, I.remove, 'Remove…', 'Removes the container after a confirmation. Its template is kept.', 'td-danger')}
+          ${b(`data-act="rmask" data-c="${esc(c.name)}"`, I.remove, 'Remove…', 'Removes the container after a confirmation. Its template is kept.', 'tdk-danger')}
       </div>
-      <div class="td-wbtns"><button type="button" class="td-btn" data-close>Close</button></div></div>`);
+      <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Close</button></div></div>`);
   }
   // unRAID's own container actions (the same request its Docker page sends)
   async function dockerAction(action, c, image) {
@@ -395,68 +395,68 @@
   // ---- Template check (Phase 3) ----
   let checks = null;
   function renderChecks() {
-    const box = $('td-tc');
+    const box = $('tdk-tc');
     if (!checks || checks.error) { box.hidden = true; return; }
     box.hidden = false;
     let open = false;
-    try { open = localStorage.getItem('td-tc-open') === '1'; } catch (e) { /* private window */ }
-    box.classList.toggle('td-open', open);
-    $('td-tcbtn').setAttribute('aria-expanded', open);
+    try { open = localStorage.getItem('tdk-tc-open') === '1'; } catch (e) { /* private window */ }
+    box.classList.toggle('tdk-open', open);
+    $('tdk-tcbtn').setAttribute('aria-expanded', open);
     const probs = checks.ports.length + checks.missing.length;
     const inList = checks.unused.filter((u) => !u.archived), arch = checks.unused.filter((u) => u.archived);
-    $('td-tcsum').innerHTML = `<b class="td-tch">Template check</b>${probs ? `<b class="td-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses`;
+    $('tdk-tcsum').innerHTML = `<b class="tdk-tch">Template check</b>${probs ? `<b class="tdk-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses`;
     const dupNames = {};
     checks.unused.forEach((u) => { dupNames[u.name.toLowerCase()] = (dupNames[u.name.toLowerCase()] || 0) + 1; });
     const label = (u) => esc(u.name) + (dupNames[u.name.toLowerCase()] > 1 ? ` (${esc(u.file)})` : '');
     const stale = checks.folders.filter((f) => f.kind === 'stale'), unk = checks.folders.filter((f) => f.kind !== 'stale');
-    $('td-checks').innerHTML = (probs ?
-      `<section class="td-card td-wide"><h4>Problems in your templates <span class="td-cnt${probs ? ' td-bad' : ''}">${probs}</span></h4><div class="td-probs">
-        <div><div class="td-sub2" style="color:var(--td-warn)">Port used twice</div><p>Only one of the two can run at a time. unRAID doesn't warn about this when you add a container.</p>
-          ${checks.ports.length ? checks.ports.map((p) => `<div class="td-it"><span><span class="td-fn">${esc(p.containers.join(' ↔ '))}</span><small>host port ${esc(p.port)} in each</small></span><span data-tip="Opens unRAID's edit page for ${esc(p.containers[1])} so you can change its port." class="td-tr"><button type="button" class="td-btn td-sm" data-act="editctr" data-c="${esc(p.containers[1])}">Edit</button></span></div>`).join('') : '<div class="td-it"><span class="td-none">None: every container has its own ports.</span></div>'}</div>
-        <div><div class="td-sub2" style="color:var(--td-bad)">Folder that doesn't exist</div><p>Docker would create it empty at start, so the app looks like it lost its data, or writes to the wrong place.</p>
-          ${checks.missing.length ? checks.missing.map((m) => `<div class="td-it"><span><span class="td-fn">${esc(m.container)}</span><small>${esc(m.path)} → ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="td-tr"><a class="td-btn td-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="td-it"><span class="td-none">None: every folder your containers use exists.</span></div>'}</div>
+    $('tdk-checks').innerHTML = (probs ?
+      `<section class="tdk-card tdk-wide"><h4>Problems in your templates <span class="tdk-cnt${probs ? ' tdk-bad' : ''}">${probs}</span></h4><div class="tdk-probs">
+        <div><div class="tdk-sub2" style="color:var(--tdk-warn)">Port used twice</div><p>Only one of the two can run at a time. unRAID doesn't warn about this when you add a container.</p>
+          ${checks.ports.length ? checks.ports.map((p) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(p.containers.join(' ↔ '))}</span><small>host port ${esc(p.port)} in each</small></span><span data-tip="Opens unRAID's edit page for ${esc(p.containers[1])} so you can change its port." class="tdk-tr"><button type="button" class="tdk-btn tdk-sm" data-act="editctr" data-c="${esc(p.containers[1])}">Edit</button></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every container has its own ports.</span></div>'}</div>
+        <div><div class="tdk-sub2" style="color:var(--tdk-bad)">Folder that doesn't exist</div><p>Docker would create it empty at start, so the app looks like it lost its data, or writes to the wrong place.</p>
+          ${checks.missing.length ? checks.missing.map((m) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(m.container)}</span><small>${esc(m.path)} → ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="tdk-tr"><a class="tdk-btn tdk-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every folder your containers use exists.</span></div>'}</div>
       </div></section>` : '') +
-      `<section class="td-card"><h4>Templates with no container <span class="td-cnt">${checks.unused.length}</span></h4>
+      `<section class="tdk-card"><h4>Templates with no container <span class="tdk-cnt">${checks.unused.length}</span></h4>
         <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>
-        <select class="td-pickdd" id="td-tsel" aria-label="Pick a template"><option value="" selected disabled>Pick a template…</option>
+        <select class="tdk-pickdd" id="tdk-tsel" aria-label="Pick a template"><option value="" selected disabled>Pick a template…</option>
           ${inList.length ? `<optgroup label="In Add Container's list (${inList.length})">${inList.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}
           ${arch.length ? `<optgroup label="Archived (${arch.length})">${arch.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}</select>
-        <div class="td-pick" id="td-tpick"></div></section>
-      <section class="td-card"><h4>Cleanup Appdata <span class="td-cnt">${checks.folders.length}</span></h4>
+        <div class="tdk-pick" id="tdk-tpick"></div></section>
+      <section class="tdk-card"><h4>Cleanup Appdata <span class="tdk-cnt">${checks.folders.length}</span></h4>
         <p>Folders in appdata that no container, plugin or script points at. Plugin and script folders are never listed.</p>
-        <select class="td-pickdd" id="td-asel" aria-label="Pick a folder"><option value="" selected disabled>Pick a folder…</option>
+        <select class="tdk-pickdd" id="tdk-asel" aria-label="Pick a folder"><option value="" selected disabled>Pick a folder…</option>
           ${stale.length ? `<optgroup label="Left by a removed app (${stale.length})">${stale.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}
           ${unk.length ? `<optgroup label="Nothing points at it (${unk.length})">${unk.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}</select>
-        <div class="td-pick" id="td-apick"></div></section>`;
+        <div class="tdk-pick" id="tdk-apick"></div></section>`;
   }
   function tpick(tpl) {
     const u = checks.unused.find((x) => x.tpl === tpl);
-    if (!u) { $('td-tpick').innerHTML = ''; return; }
-    const b = (attr, text, tip, cls = '') => `<span data-tip="${esc(tip)}"><button type="button" class="td-btn td-sm ${cls}" ${attr}>${text}</button></span>`;
-    $('td-tpick').innerHTML = `<div class="td-pt">${av(u.tpl, 'td-lg')}<div><b>${esc(u.name)}</b><span style="font-size:12px;color:var(--td-muted)">${u.archived ? 'archived · kept only in Template Deck' : 'in Add Container\'s list'} · ${esc(u.file)}</span></div></div>
+    if (!u) { $('tdk-tpick').innerHTML = ''; return; }
+    const b = (attr, text, tip, cls = '') => `<span data-tip="${esc(tip)}"><button type="button" class="tdk-btn tdk-sm ${cls}" ${attr}>${text}</button></span>`;
+    $('tdk-tpick').innerHTML = `<div class="tdk-pt">${av(u.tpl, 'tdk-lg')}<div><b>${esc(u.name)}</b><span style="font-size:12px;color:var(--tdk-muted)">${u.archived ? 'archived · kept only in Template Deck' : 'in Add Container\'s list'} · ${esc(u.file)}</span></div></div>
       ${u.overview ? `<div style="font-size:12.5px">${esc(u.overview)}</div>` : ''}
-      <dl><dt>Image</dt><dd><code>${esc(u.image)}</code></dd><dt>Last running</dt><dd>${u.lastSeen ? esc(dayLabel(u.lastSeen)) : 'not since Template Deck was installed'}</dd><dt>Its folder</dt><dd>${u.folder ? `appdata/${esc(u.folder)} <span style="color:var(--td-muted)">(see Cleanup Appdata)</span>` : 'none left'}</dd></dl>
-      <div class="td-btns">${u.archived
+      <dl><dt>Image</dt><dd><code>${esc(u.image)}</code></dd><dt>Last running</dt><dd>${u.lastSeen ? esc(dayLabel(u.lastSeen)) : 'not since Template Deck was installed'}</dd><dt>Its folder</dt><dd>${u.folder ? `appdata/${esc(u.folder)} <span style="color:var(--tdk-muted)">(see Cleanup Appdata)</span>` : 'none left'}</dd></dl>
+      <div class="tdk-btns">${u.archived
         ? b(`data-act="tpl" data-a="unarchive" data-t="${esc(u.tpl)}"`, 'Restore', 'Puts the template back in Add Container\'s list (as a file on the flash drive). The container isn\'t created.')
           + b(`data-act="reinst" data-t="${esc(u.tpl)}"`, 'Reinstall', 'Restores the template and opens unRAID\'s Add Container page with it filled in. You click Apply and watch unRAID\'s own progress.')
           + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') : '')
           + b(`data-act="delforever" data-t="${esc(u.tpl)}"`, 'Delete forever', 'Removes it from Template Deck for good, after a confirmation. Its history goes too.')
         : b(`data-act="tpl" data-a="archive" data-t="${esc(u.tpl)}"`, 'Archive', 'Removes the template file from the flash drive, so it leaves Add Container\'s list. Template Deck keeps it (with its icon) and can put it back any time.')
           + b(`data-act="reinst" data-t="${esc(u.tpl)}"`, 'Reinstall', 'Opens unRAID\'s Add Container page with this template filled in. You click Apply and watch unRAID\'s own progress.')
-          + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') + `<span data-tip="Saves the template as an .xml file."><a class="td-btn td-sm" href="${API}?a=xml&amp;id=${u.version}" download>Download .xml</a></span>` : '')}</div>`;
+          + (u.version ? b(`data-act="view" data-v="${u.version}"`, 'View', 'Shows the full template.') + `<span data-tip="Saves the template as an .xml file."><a class="tdk-btn tdk-sm" href="${API}?a=xml&amp;id=${u.version}" download>Download .xml</a></span>` : '')}</div>`;
   }
   async function apick(name) {
     const f = checks.folders.find((x) => x.name === name);
-    if (!f) { $('td-apick').innerHTML = ''; return; }
-    $('td-apick').innerHTML = '<div class="td-notep">Measuring…</div>';
+    if (!f) { $('tdk-apick').innerHTML = ''; return; }
+    $('tdk-apick').innerHTML = '<div class="tdk-notep">Measuring…</div>';
     const d = await get('a=folder&name=' + encodeURIComponent(name)).catch((e) => ({ error: e.message }));
-    if (d.error) { $('td-apick').innerHTML = `<div class="td-notep">${esc(d.error)}</div>`; return; }
+    if (d.error) { $('tdk-apick').innerHTML = `<div class="tdk-notep">${esc(d.error)}</div>`; return; }
     const why = d.kind === 'stale' ? `Mapped by <b>${esc(d.app)}</b>, which is no longer installed.` : 'Nothing points at it: no container, plugin or script.';
-    $('td-apick').innerHTML = `<div class="td-pt">${av(d.app || d.name, 'td-lg')}<div><b>${esc(d.name)}</b><span style="font-size:12px;color:var(--td-muted)">${esc(info.appdata || '/mnt/user/appdata')}/${esc(d.name)}</span></div></div>
+    $('tdk-apick').innerHTML = `<div class="tdk-pt">${av(d.app || d.name, 'tdk-lg')}<div><b>${esc(d.name)}</b><span style="font-size:12px;color:var(--tdk-muted)">${esc(info.appdata || '/mnt/user/appdata')}/${esc(d.name)}</span></div></div>
       <div style="font-size:12.5px">${why}</div><dl><dt>Size</dt><dd>${size(d.bytes)} · ${d.files.toLocaleString()} files</dd><dt>Last changed</dt><dd>${d.changed ? esc(dayLabel(dayOf(d.changed))) : '—'}</dd></dl>
-      <div class="td-btns"><span data-tip="Hides this folder from the list. Nothing is deleted."><button type="button" class="td-btn td-sm" data-act="keepf" data-n="${esc(d.name)}">Keep it</button></span>
-        <span data-tip="Opens a warning window first. Deleting can't be undone."><button type="button" class="td-btn td-sm" data-act="delf" data-n="${esc(d.name)}">Delete…</button></span></div>`;
-    $('td-apick').dataset.info = JSON.stringify(d);
+      <div class="tdk-btns"><span data-tip="Hides this folder from the list. Nothing is deleted."><button type="button" class="tdk-btn tdk-sm" data-act="keepf" data-n="${esc(d.name)}">Keep it</button></span>
+        <span data-tip="Opens a warning window first. Deleting can't be undone."><button type="button" class="tdk-btn tdk-sm" data-act="delf" data-n="${esc(d.name)}">Delete…</button></span></div>`;
+    $('tdk-apick').dataset.info = JSON.stringify(d);
   }
   async function refreshChecks() { try { checks = await get('a=checks'); } catch (e) { checks = null; } renderChecks(); }
 
@@ -469,7 +469,7 @@
       refreshChecks();   // reads every template and folder: drawn when ready, without holding up the page
       await loadEvents(true);
       renderTimeline();
-    } catch (e) { $('td-tlp').innerHTML = `<div class="td-empty">${esc(e.message)}</div>`; }
+    } catch (e) { $('tdk-tlp').innerHTML = `<div class="tdk-empty">${esc(e.message)}</div>`; }
   }
 
   // ---- clicks ----
@@ -477,25 +477,25 @@
     const t = e.target;
     if (t === shade || t.closest('[data-close]')) { closeWin(); return; }
     const s = t.closest('[data-sel]');
-    if (s && !t.closest('.td-win')) { select(s.dataset.sel); return; }
-    if (s && t.closest('.td-win')) { closeWin(); select(s.dataset.sel); return; }
-    const day = t.closest('.td-day');
+    if (s && !t.closest('.tdk-win')) { select(s.dataset.sel); return; }
+    if (s && t.closest('.tdk-win')) { closeWin(); select(s.dataset.sel); return; }
+    const day = t.closest('.tdk-day');
     if (day) { jumpTo(day.dataset.day); return; }
-    const acc = t.closest('.td-acc > button');
+    const acc = t.closest('.tdk-acc > button');
     if (acc) {
-      const a = acc.parentElement, open = a.classList.toggle('td-open');
+      const a = acc.parentElement, open = a.classList.toggle('tdk-open');
       acc.setAttribute('aria-expanded', open);
-      const inner = a.querySelector('.td-inner');
+      const inner = a.querySelector('.tdk-inner');
       if (open && a.dataset.dayctr && !inner.dataset.done) {
         inner.dataset.done = 1; inner.textContent = 'Loading…';
         const j = await get('a=dayctr&day=' + a.dataset.dayctr).catch(() => ({ containers: [] }));
-        inner.innerHTML = j.containers.length ? `<div class="td-notep" style="margin-top:0">${plural(j.containers.length, 'container')} · ${j.containers.filter((x) => x.state === 'running').length} running</div><div class="td-icons-day">${j.containers.map((x) => `<button type="button" class="td-who" data-sel="${esc(x.tpl)}" data-tip="${esc(x.name)}${x.state === 'running' ? '' : ' · stopped'}">${av(x.tpl, x.state === 'running' ? '' : 'td-grey')}</button>`).join('')}</div>` : 'Not recorded for this day.';
+        inner.innerHTML = j.containers.length ? `<div class="tdk-notep" style="margin-top:0">${plural(j.containers.length, 'container')} · ${j.containers.filter((x) => x.state === 'running').length} running</div><div class="tdk-icons-day">${j.containers.map((x) => `<button type="button" class="tdk-who" data-sel="${esc(x.tpl)}" data-tip="${esc(x.name)}${x.state === 'running' ? '' : ' · stopped'}">${av(x.tpl, x.state === 'running' ? '' : 'tdk-grey')}</button>`).join('')}</div>` : 'Not recorded for this day.';
       }
       if (open && a.dataset.also && !inner.dataset.done) {
         inner.dataset.done = 1; inner.textContent = 'Loading…';
         const j = await get('a=events&day=' + a.dataset.also).catch(() => ({ events: [] }));
         const others = j.events.filter((x) => x.tpl.toLowerCase() !== sel.toLowerCase());
-        inner.innerHTML = others.map((x) => `<div style="margin-bottom:8px">${evBody(x, true).replace(/<div class="td-btns">[\s\S]*<\/div>\s*$/, '')}</div>`).join('') || 'Nothing else changed.';
+        inner.innerHTML = others.map((x) => `<div style="margin-bottom:8px">${evBody(x, true).replace(/<div class="tdk-btns">[\s\S]*<\/div>\s*$/, '')}</div>`).join('') || 'Nothing else changed.';
       }
       return;
     }
@@ -514,7 +514,7 @@
         const name = b.dataset.c, was = ovOf(name)?.state;
         popWin(name);
         await refreshOverview();
-        if (!shade.hidden && win.querySelector('.td-cpop') && $('td-wh')?.textContent === ovOf(name)?.name && ovOf(name)?.state !== was) popWin(name);
+        if (!shade.hidden && win.querySelector('.tdk-cpop') && $('tdk-wh')?.textContent === ovOf(name)?.name && ovOf(name)?.state !== was) popWin(name);
       }
       else if (b.dataset.act === 'editctr') { const c = ovOf(b.dataset.c); if (c && c.edit) location.href = c.edit; else toast('Its template is missing, so unRAID can\'t edit it.'); }
       else if (b.dataset.act === 'tpl') {
@@ -523,35 +523,35 @@
         await post({ action: a, tpl: t });
         toast(a === 'archive' ? 'Archived. It\'s no longer in Add Container\'s list.' : 'Restored to Add Container\'s list.');
         await refreshChecks(); await refresh();
-        $('td-tc').classList.add('td-open');
-        if ($('td-tsel')) { $('td-tsel').value = t; tpick(t); }
+        $('tdk-tc').classList.add('tdk-open');
+        if ($('tdk-tsel')) { $('tdk-tsel').value = t; tpick(t); }
       }
       else if (b.dataset.act === 'reinst') {
         const u = checks.unused.find((x) => x.tpl === b.dataset.t);
-        openWin(`<h4 id="td-wh">Reinstall ${esc(u.name)}?</h4><p>${u.archived ? 'The template goes back in Add Container\'s list, then ' : ''}unRAID's <b>Add Container</b> page opens with it filled in. You review it and click Apply; unRAID shows its own progress while it pulls the image and creates the container.</p>
-          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-go" data-do="reinst" data-t="${esc(u.tpl)}">Open Add Container</button></div>`);
+        openWin(`<h4 id="tdk-wh">Reinstall ${esc(u.name)}?</h4><p>${u.archived ? 'The template goes back in Add Container\'s list, then ' : ''}unRAID's <b>Add Container</b> page opens with it filled in. You review it and click Apply; unRAID shows its own progress while it pulls the image and creates the container.</p>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="reinst" data-t="${esc(u.tpl)}">Open Add Container</button></div>`);
       }
       else if (b.dataset.do === 'reinst') { const j = await post({ action: 'reinstall', tpl: b.dataset.t }); location.href = j.url; }
       else if (b.dataset.act === 'delforever') {
         const u = checks.unused.find((x) => x.tpl === b.dataset.t);
-        openWin(`<h4 id="td-wh" style="color:var(--td-bad)">Delete ${esc(u.name)} for good?</h4><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
-          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-bad" data-do="delforever" data-t="${esc(u.tpl)}">Delete for good</button></div>`);
+        openWin(`<h4 id="tdk-wh" style="color:var(--tdk-bad)">Delete ${esc(u.name)} for good?</h4><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delforever" data-t="${esc(u.tpl)}">Delete for good</button></div>`);
       }
       else if (b.dataset.do === 'delforever') { await post({ action: 'delforever', tpl: b.dataset.t }); closeWin(); toast('Deleted.'); await refreshChecks(); await refresh(); }
-      else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(); $('td-tc').classList.add('td-open'); }
+      else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(); $('tdk-tc').classList.add('tdk-open'); }
       else if (b.dataset.act === 'delf') {
-        const d = JSON.parse($('td-apick').dataset.info || '{}');
-        openWin(`<h4 id="td-wh" style="color:var(--td-bad)">Delete appdata/${esc(d.name)}?</h4>
+        const d = JSON.parse($('tdk-apick').dataset.info || '{}');
+        openWin(`<h4 id="tdk-wh" style="color:var(--tdk-bad)">Delete appdata/${esc(d.name)}?</h4>
           <p>This <b>permanently deletes</b> the folder <code>${esc(d.name)}</code> in appdata and everything in it (${size(d.bytes)}, ${d.files.toLocaleString()} files). It can't be undone.</p>
-          <p class="td-warnline">If this folder belongs to a plugin, script or container you still use, that will break.</p>
-          ${d.top && d.top.length ? `<div class="td-secl">Inside</div><table class="td-kv">${d.top.map((x) => `<tr><td><code>${esc(x)}</code></td></tr>`).join('')}</table>` : ''}
-          ${backup && backup.good ? `<p style="margin-top:10px;font-size:12.5px;color:var(--td-muted)">Your last good appdata backup: ${esc(dayLabel(backup.good.day))}.</p>` : ''}
-          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-bad" data-do="delf" data-n="${esc(d.name)}">Delete for good</button></div>`);
+          <p class="tdk-warnline">If this folder belongs to a plugin, script or container you still use, that will break.</p>
+          ${d.top && d.top.length ? `<div class="tdk-secl">Inside</div><table class="tdk-kv">${d.top.map((x) => `<tr><td><code>${esc(x)}</code></td></tr>`).join('')}</table>` : ''}
+          ${backup && backup.good ? `<p style="margin-top:10px;font-size:12.5px;color:var(--tdk-muted)">Your last good appdata backup: ${esc(dayLabel(backup.good.day))}.</p>` : ''}
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delf" data-n="${esc(d.name)}">Delete for good</button></div>`);
       }
       else if (b.dataset.do === 'delf') {
         win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
         try { await post({ action: 'delfolder', name: b.dataset.n }); closeWin(); toast('Deleted.'); } catch (err) { closeWin(); toast(err.message); }
-        await refreshChecks(); $('td-tc').classList.add('td-open');
+        await refreshChecks(); $('tdk-tc').classList.add('tdk-open');
       }
       else if (b.dataset.act === 'logs') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, '.log'); else toast('Open the logs from unRAID\'s Docker page.'); }
       else if (b.dataset.act === 'console') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, b.dataset.sh || 'sh'); else toast('Open the console from unRAID\'s Docker page.'); }
@@ -572,13 +572,13 @@
       }
       else if (b.dataset.act === 'rmask') {
         const c = ovOf(b.dataset.c);
-        openWin(`<h4 id="td-wh">Remove the <span class="td-fn">${esc(c.name)}</span> container?</h4>
+        openWin(`<h4 id="tdk-wh">Remove the <span class="tdk-fn">${esc(c.name)}</span> container?</h4>
           <p>The container is removed. Its template stays, so it can be put back from Add Container (or from its history here). Its appdata folder isn't touched.</p>
-          <label style="font-size:13px;display:flex;gap:7px;align-items:center"><input type="checkbox" id="td-rmimg"> Also remove its image (<code>${esc(c.image)}</code>)</label>
-          <div class="td-wbtns"><button type="button" class="td-btn" data-close>Cancel</button><button type="button" class="td-btn td-bad" data-do="rm" data-c="${esc(c.name)}">Remove container</button></div>`);
+          <label style="font-size:13px;display:flex;gap:7px;align-items:center"><input type="checkbox" id="tdk-rmimg"> Also remove its image (<code>${esc(c.image)}</code>)</label>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="rm" data-c="${esc(c.name)}">Remove container</button></div>`);
       }
       else if (b.dataset.do === 'rm') {
-        const c = ovOf(b.dataset.c), img = $('td-rmimg')?.checked;
+        const c = ovOf(b.dataset.c), img = $('tdk-rmimg')?.checked;
         win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
         try { await dockerAction(img ? 'remove_all' : 'remove_container', c, img ? c.image : ''); closeWin(); toast(`${c.name} removed.`); }
         catch (err) { closeWin(); toast(`${c.name}: ${err.message}`); }
@@ -590,32 +590,32 @@
   });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !shade.hidden) { e.preventDefault(); closeWin(); return; }
-    const r = e.target.closest('.td-row');
+    const r = e.target.closest('.tdk-row');
     if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(r.dataset.sel); }
   });
-  root.addEventListener('change', (e) => { if (e.target.id === 'td-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
-  $('td-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); play($('td-list')); });
-  $('td-tcbtn').addEventListener('click', () => {
-    const open = $('td-tc').classList.toggle('td-open');
-    $('td-tcbtn').setAttribute('aria-expanded', open);
-    try { localStorage.setItem('td-tc-open', open ? '1' : '0'); } catch (e) { /* private window */ }
+  root.addEventListener('change', (e) => { if (e.target.id === 'tdk-year') { year = e.target.value; const first = days.find((d) => d.day.startsWith(year)); if (first) jumpTo(first.day); } });
+  $('tdk-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); play($('tdk-list')); });
+  $('tdk-tcbtn').addEventListener('click', () => {
+    const open = $('tdk-tc').classList.toggle('tdk-open');
+    $('tdk-tcbtn').setAttribute('aria-expanded', open);
+    try { localStorage.setItem('tdk-tc-open', open ? '1' : '0'); } catch (e) { /* private window */ }
   });
   root.addEventListener('change', (e) => {
-    if (e.target.id === 'td-tsel') tpick(e.target.value);
-    if (e.target.id === 'td-asel') apick(e.target.value);
+    if (e.target.id === 'tdk-tsel') tpick(e.target.value);
+    if (e.target.id === 'tdk-asel') apick(e.target.value);
   });
-  $('td-ovbtn').addEventListener('click', () => {
-    const open = $('td-ov').classList.toggle('td-open');
-    $('td-ovbtn').setAttribute('aria-expanded', open);
-    try { localStorage.setItem('td-ov-open', open ? '1' : '0'); } catch (e) { /* private window */ }
+  $('tdk-ovbtn').addEventListener('click', () => {
+    const open = $('tdk-ov').classList.toggle('tdk-open');
+    $('tdk-ovbtn').setAttribute('aria-expanded', open);
+    try { localStorage.setItem('tdk-ov-open', open ? '1' : '0'); } catch (e) { /* private window */ }
   });
-  $('td-hidedel').addEventListener('change', (e) => {
-    hideDel = e.target.checked; $('td-chipgone').disabled = hideDel;
+  $('tdk-hidedel').addEventListener('change', (e) => {
+    hideDel = e.target.checked; $('tdk-chipgone').disabled = hideDel;
     if (hideDel && filt === 'gone') filt = 'all';
-    root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x.dataset.f === filt));
-    renderList(); play($('td-list'));
+    root.querySelectorAll('.tdk-chip').forEach((x) => x.classList.toggle('tdk-on', x.dataset.f === filt));
+    renderList(); play($('tdk-list'));
   });
-  root.querySelectorAll('.td-chip').forEach((c) => c.addEventListener('click', () => { if (c.disabled) return; filt = c.dataset.f; root.querySelectorAll('.td-chip').forEach((x) => x.classList.toggle('td-on', x === c)); renderList(); play($('td-list')); }));
+  root.querySelectorAll('.tdk-chip').forEach((c) => c.addEventListener('click', () => { if (c.disabled) return; filt = c.dataset.f; root.querySelectorAll('.tdk-chip').forEach((x) => x.classList.toggle('tdk-on', x === c)); renderList(); play($('tdk-list')); }));
   // opening (or reloading) the page runs a fresh check in the background, so a reload is all it takes
   // to be current; the page shows what it already knows first, then updates if anything changed
   async function checkOnOpen() {
@@ -631,7 +631,7 @@
     if (document.hidden || !shade.hidden) return;
     try {
       const l = await get('a=list');
-      if (l.lastcheck !== info.lastcheck || l.containers.length !== list.length) { const keep = $('td-tline')?.scrollTop; await refresh(); if ($('td-tline') && keep) $('td-tline').scrollTop = keep; }
+      if (l.lastcheck !== info.lastcheck || l.containers.length !== list.length) { const keep = $('tdk-tline')?.scrollTop; await refresh(); if ($('tdk-tline') && keep) $('tdk-tline').scrollTop = keep; }
       else await refreshOverview();   // containers start and stop without any template changing
     } catch (e) { /* next time */ }
   }, 60000);

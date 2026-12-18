@@ -4,49 +4,49 @@
 if (!isset($display)) return;
 $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 'light';
 ?>
-<style>#td { visibility: hidden; }</style>
+<style>#tdeck { visibility: hidden; }</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <link type="text/css" rel="stylesheet" href="<?autov('/plugins/template.deck/template-deck.css')?>">
 
-<div id="td" class="td-<?=$tdTheme?>">
-  <div class="td-body">
-    <header class="td-head">
-      <img class="td-logo" src="<?autov('/plugins/template.deck/templatedeck-logo.png')?>" alt="" aria-hidden="true">
+<div id="tdeck" class="tdk-<?=$tdTheme?>">
+  <div class="tdk-body">
+    <header class="tdk-head">
+      <img class="tdk-logo" src="<?autov('/plugins/template.deck/templatedeck-logo.png')?>" alt="" aria-hidden="true">
       <h1>Template Deck</h1>
     </header>
 
-    <aside class="td-panel td-side" aria-label="Containers">
-      <input id="td-q" class="td-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off">
-      <label class="td-hide"><input type="checkbox" id="td-hidedel" checked> Hide deleted</label>
-      <div class="td-chips" role="group" aria-label="Show">
-        <button type="button" class="td-chip td-on td-tl" data-f="all" data-tip="Every container (deleted ones too, when Hide deleted is off).">All</button>
-        <button type="button" class="td-chip" data-f="stopped" data-tip="Only containers that aren't running right now.">Stopped</button>
-        <button type="button" class="td-chip td-tr" data-f="gone" id="td-chipgone" disabled data-tip="Only deleted containers and templates with no container. Turn off Hide deleted first.">Deleted</button>
+    <aside class="tdk-panel tdk-side" aria-label="Containers">
+      <input id="tdk-q" class="tdk-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off">
+      <label class="tdk-hide"><input type="checkbox" id="tdk-hidedel" checked> Hide deleted</label>
+      <div class="tdk-chips" role="group" aria-label="Show">
+        <button type="button" class="tdk-chip tdk-on tdk-tl" data-f="all" data-tip="Every container (deleted ones too, when Hide deleted is off).">All</button>
+        <button type="button" class="tdk-chip" data-f="stopped" data-tip="Only containers that aren't running right now.">Stopped</button>
+        <button type="button" class="tdk-chip tdk-tr" data-f="gone" id="tdk-chipgone" disabled data-tip="Only deleted containers and templates with no container. Turn off Hide deleted first.">Deleted</button>
       </div>
-      <div class="td-list" id="td-list" role="listbox" aria-label="Containers"></div>
+      <div class="tdk-list" id="tdk-list" role="listbox" aria-label="Containers"></div>
     </aside>
 
-    <main class="td-right">
-      <section class="td-panel td-ov" id="td-ov">
-        <div class="td-ovrow">
-          <div class="td-stats" id="td-stats"></div>
-          <span class="td-grow"></span>
-          <button type="button" class="td-btn" id="td-ovbtn" aria-expanded="false" aria-controls="td-ovbody" hidden>All containers <span class="td-chev" aria-hidden="true">▾</span></button>
+    <main class="tdk-right">
+      <section class="tdk-panel tdk-ov" id="tdk-ov">
+        <div class="tdk-ovrow">
+          <div class="tdk-stats" id="tdk-stats"></div>
+          <span class="tdk-grow"></span>
+          <button type="button" class="tdk-btn" id="tdk-ovbtn" aria-expanded="false" aria-controls="tdk-ovbody" hidden>All containers <span class="tdk-chev" aria-hidden="true">▾</span></button>
         </div>
-        <div class="td-fold" id="td-ovbody"><div>
-          <div class="td-grid" id="td-grid"></div>
-          <div class="td-legend"><span>Colour: running</span><span>Grey: stopped on purpose</span><span class="td-lw">Amber ring: stopped, but set to start automatically</span><span class="td-lb">Red ring: running, but not healthy</span></div>
+        <div class="tdk-fold" id="tdk-ovbody"><div>
+          <div class="tdk-grid" id="tdk-grid"></div>
+          <div class="tdk-legend"><span>Colour: running</span><span>Grey: stopped on purpose</span><span class="tdk-lw">Amber ring: stopped, but set to start automatically</span><span class="tdk-lb">Red ring: running, but not healthy</span></div>
         </div></div>
       </section>
-      <section class="td-panel td-bk" id="td-bk" hidden></section>
-      <section class="td-panel td-tlp" id="td-tlp" aria-live="polite"><div class="td-empty">Loading…</div></section>
-      <section class="td-panel td-tc" id="td-tc" hidden>
-        <button type="button" class="td-sum" id="td-tcbtn" aria-expanded="false" aria-controls="td-checks"><span class="td-tw" id="td-tcsum"><b class="td-tch">Template check</b></span><span class="td-chev" aria-hidden="true">▾</span></button>
-        <div class="td-fold"><div><div class="td-checks" id="td-checks"></div></div></div>
+      <section class="tdk-panel tdk-bk" id="tdk-bk" hidden></section>
+      <section class="tdk-panel tdk-tlp" id="tdk-tlp" aria-live="polite"><div class="tdk-empty">Loading…</div></section>
+      <section class="tdk-panel tdk-tc" id="tdk-tc" hidden>
+        <button type="button" class="tdk-sum" id="tdk-tcbtn" aria-expanded="false" aria-controls="tdk-checks"><span class="tdk-tw" id="tdk-tcsum"><b class="tdk-tch">Template check</b></span><span class="tdk-chev" aria-hidden="true">▾</span></button>
+        <div class="tdk-fold"><div><div class="tdk-checks" id="tdk-checks"></div></div></div>
       </section>
     </main>
   </div>
-  <div class="td-shade" id="td-shade" hidden><div class="td-win" id="td-win" role="dialog" aria-modal="true" aria-labelledby="td-wh"></div></div>
+  <div class="tdk-shade" id="tdk-shade" hidden><div class="tdk-win" id="tdk-win" role="dialog" aria-modal="true" aria-labelledby="tdk-wh"></div></div>
 </div>
 
 <script src="<?autov('/plugins/template.deck/template-deck.js')?>"></script>

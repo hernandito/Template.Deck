@@ -2,10 +2,11 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.17">
+<!ENTITY version   "2026.12.18">
 <!ENTITY md5       "00000000000000000000000000000000">
 <!ENTITY sha256    "0000000000000000000000000000000000000000000000000000000000000000">
 <!ENTITY github    "hernandito/Template.Deck">
+<!ENTITY support   "https://github.com/hernandito/Template.Deck/issues">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY packageURL "https://github.com/&github;/releases/download/&version;/&name;-&version;.txz">
 <!ENTITY flash     "/boot/config/plugins/&name;">
@@ -13,8 +14,8 @@
 ]>
 <!--
   TO RELEASE AN UPDATE:
-    1. Change the version above (YYYY.MM.DD; add a letter for a second release the same day: 2026.12.16a)
-    2. Add a ###<version> entry at the top of <CHANGES> with your release notes
+    1. Change the version above (YYYY.MM.DD; add a letter for a second release the same day: 2026.12.18a)
+    2. Add a ###<version> entry at the top of the CHANGES section with your release notes
     3. Commit and push. GitHub builds the package, writes its MD5 and SHA256 here and publishes the release.
 -->
 <PLUGIN name="&name;"
@@ -23,20 +24,19 @@
         pluginURL="&pluginURL;"
         launch="Settings/TemplateDeck"
         icon="template.deck.png"
-        min="7.0.0">
+        min="7.0.0"
+        support="&support;">
 
 <CHANGES>
-###2026.12.17
-- First release. Template Deck keeps the history of every Docker template: what changed and when, with the old and new value of each port, path and variable.
-- History starts at install, filled in from your Appdata Backup sets and old Docker Reports snapshots, so it can reach back weeks.
-- Saves are caught within seconds; autostart and auto-update being turned on or off, and containers installed or removed, are recorded too. Opening the page runs a fresh check.
-- All changes, or one container's history, on a timeline with a band for each day; a date strip with a year selector.
-- Containers on each day, including days before installation (from Appdata Backup logs and Docker Reports snapshots).
-- Every template shows its own icon, also for apps no longer installed (downloaded once from the template and kept).
-- View any version, compare two, download it as .xml, or restore it (today's version is saved first, and every restore can be undone). Restore opens unRAID's edit page so you apply it yourself.
-- The Appdata Backup strip: one square per backup set kept, and the reason in plain words when a night failed. Hidden if you don't use Appdata Backup.
-- Your containers at a glance: running, stopped, should be running and unhealthy (failing health check, restart loop, WebUI not answering), and the last change; start, stop, restart, WebUI, logs, console, edit, history and remove from one popup.
-- Template check: ports used twice, folders that don't exist, templates with no container (archive, restore, reinstall), and appdata folders no app uses (with a careful delete).
+###2026.12.18
+- First release. Template Deck keeps the history of every Docker template: what changed and when, with the old and new value of each port, path and variable, on a timeline of all changes or of one container.
+- History starts at install, filled in from your Appdata Backup sets and old Docker Reports snapshots, so it can reach back weeks. Saves are caught within seconds; autostart and auto-update being turned on or off, and containers installed or removed, are recorded too.
+- A date strip to jump to any day, Containers on this day (also for days before installation, from backup logs and snapshots), and a search that finds every change of an app by name.
+- Any version: view it, compare it with another, download it as .xml, or restore it (today's template is saved first, every restore can be undone, and unRAID's edit page opens so you apply it yourself).
+- Your containers at a glance: running, stopped, should be running and unhealthy (failing health check, restart loop or WebUI not answering), with start, stop, restart, WebUI, logs, console, edit and remove from one popup.
+- Appdata Backup at a glance (if you use it): how last night went, the last good backup, the sets kept on the backup drive, and the reason in plain words when a night failed.
+- Template check: ports used twice, folders that don't exist, templates with no container (archive, install again, delete) and appdata folders no app uses (with a careful delete).
+- Deleting a template takes the app out of every list; its history stays in All changes, where search finds it.
 </CHANGES>
 
 <!-- Old versions left on the flash drive. -->

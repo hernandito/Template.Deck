@@ -551,7 +551,8 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-aevb .tdk-ch { margin: 2px 0 2px; }
 #tdeck .tdk-aev { padding: 7px 0; }
 /* the All changes symbol: 🞺 from Noto Sans Symbols 2 (only that glyph is loaded) */
-#tdeck .tdk-allch { font: 400 17px/1 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; display: block; transform: translateY(-.5px); }
+@font-face { font-family: 'TDK Symbol'; src: url('tdk-symbol.ttf') format('truetype'); font-display: block; }   /* one glyph of Noto Sans Symbols 2 (SIL OFL 1.1, see tdk-symbol-OFL.txt) */
+#tdeck .tdk-allch { font: 400 17px/1 'TDK Symbol', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; display: block; transform: translateY(-.5px); }
 #tdeck .tdk-av.tdk-lg .tdk-allch { font-size: 30px; }
 /* change cards: theme colours in the dark theme; the "History starts here" entry is the card itself */
 #tdeck.tdk-dark .tdk-ev { border-color: var(--tdk-line); background-color: var(--tdk-soft); }

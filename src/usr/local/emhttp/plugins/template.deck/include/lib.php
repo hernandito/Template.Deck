@@ -26,6 +26,20 @@ const TD_AB_PLG    = '/var/log/plugins/appdata.backup.plg';
 // left on the flash drive after removing it don't count
 function td_ab_installed() { return file_exists(TD_AB_PLG) && is_file(TD_AB_CONFIG); }
 
+// Writes a template file safely: next to its final place under a new random name that is created
+// exclusively (so nothing can be planted for it), then swapped in, in one step, so the template is never
+// half written. A link in place of the template is never written through.
+function td_write_template($file, $data) {
+  if (is_link($file) || dirname($file) !== TD_TEMPLATES) return false;
+  $tmp = TD_TEMPLATES . '/.td-' . bin2hex(random_bytes(8)) . '.tmp';
+  $h = @fopen($tmp, 'xb');
+  if (!$h) return false;
+  $ok = fwrite($h, $data) === strlen($data) && fflush($h);
+  fclose($h);
+  if (!$ok || is_link($tmp) || !@rename($tmp, $file)) { @unlink($tmp); return false; }
+  return true;
+}
+
 // Apps removed from Template Deck's lists (their template was deleted, or "Remove from list"): they stay
 // only in All changes. Keyed by lower-case name; an app that comes back (container or template) is
 // taken off this list again by the next check.

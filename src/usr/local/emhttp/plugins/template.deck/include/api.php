@@ -475,8 +475,7 @@ function post_action($action) {
       $file = td_tpl_file($tpl);
       if ($cur && $cur['hash'] === $hash && is_file($file)) out(['ok' => true, 'same' => true, 'edit' => edit_url($file)]);
       // write next to it, then swap in one step, so the template is never half written
-      $tmp = TD_TEMPLATES . '/.td-' . bin2hex(random_bytes(6)) . '.tmp';
-      if (@file_put_contents($tmp, $v['xml']) !== strlen($v['xml']) || !@rename($tmp, $file)) { @unlink($tmp); out(['error' => 'Could not write the template to the flash drive.'], 500); }
+      if (!td_write_template($file, $v['xml'])) out(['error' => 'Could not write the template to the flash drive.'], 500);
       $now = time();
       $vid = td_add_version($tpl, $now, $hash, $v['xml'], 'restore');
       $changes = $cur ? td_diff(td_norm($cur['xml']), $norm) : [];
@@ -536,8 +535,7 @@ function post_action($action) {
       $xml = gzuncompress($arch[0]['xml']);
       // unarchive or reinstall: put the file back (never over one that is already there)
       if (is_file($file)) out(['error' => 'A template with that name is already in Add Container\'s list.'], 409);
-      $tmp = TD_TEMPLATES . '/.td-' . bin2hex(random_bytes(6)) . '.tmp';
-      if (@file_put_contents($tmp, $xml) !== strlen($xml) || !@rename($tmp, $file)) { @unlink($tmp); out(['error' => 'Could not write the template to the flash drive.'], 500); }
+      if (!td_write_template($file, $xml)) out(['error' => 'Could not write the template to the flash drive.'], 500);
       td_db()->exec('DELETE FROM archive WHERE tpl = ' . td_q($tpl));
       $n = td_norm($xml);
       td_add_event($now, $tpl, 'unarchived', ['name' => $n['name'] ?? $tpl, 'note' => 'Back in Add Container\'s list.']);
@@ -552,7 +550,9 @@ function post_action($action) {
     $base = realpath(td_appdata());
     $path = "$base/$name";
     if (is_link($path) || realpath($path) === false || dirname(realpath($path)) !== $base) out(['error' => 'That folder isn\'t directly inside appdata, so it was left alone.'], 409);
+    // refuse while a program still has files open in it (fuser answers 0 when something uses it)
     exec('fuser -s -m ' . escapeshellarg($path) . ' 2>/dev/null', $o, $rc);
+    if ($rc === 0) out(['error' => 'Something is still using that folder (a container or program has files open in it), so it was left alone.'], 409);
     // delete inside out; links are removed, never followed; stays on this one file system
     $dev = stat($path)['dev'];
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

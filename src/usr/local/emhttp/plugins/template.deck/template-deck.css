@@ -150,7 +150,7 @@
 #tdeck .tdk-h { font: 600 14px var(--tdk-display); }
 #tdeck .tdk-who { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--tdk-display); color: var(--tdk-blue); }
 #tdeck .tdk-ch { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
-#tdeck .tdk-ch li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 12.5px; }
+#tdeck .tdk-ch li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12.5px; border-bottom: 1px solid #d4d4d4; padding-bottom: 3px; padding-top: 1px; }
 #tdeck .tdk-ch li > .tdk-pill { justify-self: start; }
 #tdeck .tdk-ch .tdk-what { overflow-wrap: anywhere; min-width: 0; }
 #tdeck .tdk-old { color: var(--tdk-bad); text-decoration: line-through; text-decoration-thickness: 1px; }

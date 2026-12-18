@@ -458,3 +458,22 @@
 @media (max-width: 900px) {
   #tdeck .tdk-body > .tdk-side, #tdeck .tdk-body > .tdk-right { grid-column: 1; grid-row: auto; }
 }
+
+/* larger logo and title in the side panel */
+#tdeck .tdk-side > .tdk-head .tdk-logo { width: 36px; height: 36px; }
+#tdeck .tdk-side > .tdk-head h1 { font: 700 22px/1.1 var(--tdk-display); }
+/* unRAID's page title bar, on this page only (this file loads only here): close to the plugin */
+div.title:first-of-type { margin-bottom: 1px; }
+
+/* destructive buttons: red outline and text; red fill on hover */
+#tdeck .tdk-btn.tdk-danger:not([disabled]) { color: var(--tdk-bad) !important; border-color: color-mix(in srgb, var(--tdk-bad) 55%, transparent) !important; }
+#tdeck .tdk-btn.tdk-danger:not([disabled]):hover { background: var(--tdk-bad-soft) !important; border-color: var(--tdk-bad) !important; }
+#tdeck .tdk-thead .tdk-btns { gap: 8px; }
+/* warning windows: a red "!" badge with the title, and a box saying what is kept */
+#tdeck .tdk-warnhead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+#tdeck .tdk-warnhead h4 { margin: 0 !important; color: var(--tdk-bad) !important; }
+#tdeck .tdk-warnic { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--tdk-bad-soft); border: 2px solid var(--tdk-bad); color: var(--tdk-bad);
+  display: grid; place-items: center; font: 800 17px/1 var(--tdk-display); }
+#tdeck .tdk-keepbox { border: 1px solid var(--tdk-line2); border-radius: 9px; background: var(--tdk-soft); padding: 9px 12px; margin: 10px 0 4px; font-size: 13px; }
+#tdeck .tdk-keepbox b { color: var(--tdk-ok); }
+#tdeck .tdk-keepbox ul { margin: 4px 0 0; padding-left: 18px; }

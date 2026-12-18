@@ -256,7 +256,11 @@
     if (!c || c.state !== 'gone') return '';
     const u = unusedOf(c.tpl);
     if (!c.template && !u) return '';
-    return `<button type="button" class="tdk-btn tdk-tr" data-act="reinst" data-t="${esc(u ? u.tpl : c.tpl)}" data-tip="Opens unRAID's Add Container page with this template filled in${u && u.archived ? ' (it goes back in Add Container\'s list first)' : ''}. Review or edit it there; nothing is installed until you click Apply.">Edit / Install…</button>`;
+    const t = esc(u ? u.tpl : c.tpl);
+    const del = c.template
+      ? `<button type="button" class="tdk-btn tdk-danger tdk-tr" data-act="deltpl" data-t="${t}" data-tip="Deletes the template file from the flash drive, after a warning. Its history stays here.">Delete template</button>`
+      : `<button type="button" class="tdk-btn tdk-danger tdk-tr" data-act="delforever" data-t="${t}" data-tip="Removes the archived template and its history from Template Deck, after a warning.">Delete template</button>`;
+    return `<button type="button" class="tdk-btn tdk-tr" data-act="reinst" data-t="${t}" data-tip="Opens unRAID's Add Container page with this template filled in${u && u.archived ? ' (it goes back in Add Container\'s list first)' : ''}. Review or edit it there; nothing is installed until you click Apply.">Install</button>${del}`;
   };
   const state = (c) => !c ? '' : c.state === 'running' ? '<span class="tdk-pill tdk-p-ok">running</span>' : c.state === 'stopped' ? '<span class="tdk-pill tdk-p-gray">stopped</span>'
     : c.template ? '<span class="tdk-pill tdk-p-warn">no container · template only</span>' : '<span class="tdk-pill tdk-p-bad">deleted</span>';
@@ -611,9 +615,22 @@
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="reinst" data-t="${esc(u.tpl)}">Open Add Container</button></div>`);
       }
       else if (b.dataset.do === 'reinst') { const j = await post({ action: 'reinstall', tpl: b.dataset.t }); location.href = j.url; }
+      else if (b.dataset.act === 'deltpl') {
+        const name = byKey()[b.dataset.t.toLowerCase()]?.name || b.dataset.t;
+        openWin(`<div class="tdk-warnhead"><span class="tdk-warnic" aria-hidden="true">!</span><h4 id="tdk-wh">Delete the ${esc(name)} template?</h4></div>
+          <p>The file <code>my-${esc(b.dataset.t)}.xml</code> is deleted from the flash drive, so ${esc(name)} leaves unRAID's Add Container list. This can't be undone from unRAID.</p>
+          <div class="tdk-keepbox"><b>What stays</b><ul><li>Its history in Template Deck: every version, so you can restore one later.</li><li>Its appdata folder: it isn't touched (Cleanup Appdata lists it if nothing uses it).</li></ul></div>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="deltpl" data-t="${esc(b.dataset.t)}">Delete template</button></div>`);
+      }
+      else if (b.dataset.do === 'deltpl') {
+        b.disabled = true;
+        try { await post({ action: 'deltemplate', tpl: b.dataset.t }); closeWin(); toast('Template deleted. Its history is still here.'); }
+        catch (err) { closeWin(); toast(err.message); }
+        await refreshChecks(true); await refresh();
+      }
       else if (b.dataset.act === 'delforever') {
-        const u = checks.unused.find((x) => x.tpl === b.dataset.t);
-        openWin(`<h4 id="tdk-wh" style="color:var(--tdk-bad)">Delete ${esc(u.name)} for good?</h4><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
+        const u = unusedOf(b.dataset.t) || { tpl: b.dataset.t, name: byKey()[b.dataset.t.toLowerCase()]?.name || b.dataset.t };
+        openWin(`<div class="tdk-warnhead"><span class="tdk-warnic" aria-hidden="true">!</span><h4 id="tdk-wh">Delete ${esc(u.name)} for good?</h4></div><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delforever" data-t="${esc(u.tpl)}">Delete for good</button></div>`);
       }
       else if (b.dataset.do === 'delforever') { await post({ action: 'delforever', tpl: b.dataset.t }); closeWin(); toast('Deleted.'); await refreshChecks(true); await refresh(); }

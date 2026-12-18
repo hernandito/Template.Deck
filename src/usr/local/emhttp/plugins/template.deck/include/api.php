@@ -478,7 +478,7 @@ function post_action($action) {
     } finally { flock($lock, LOCK_UN); fclose($lock); }
     out(['ok' => true, 'edit' => edit_url($file)]);
   }
-  if (in_array($action, ['archive', 'unarchive', 'reinstall', 'delforever'], true)) {
+  if (in_array($action, ['archive', 'unarchive', 'reinstall', 'delforever', 'deltemplate'], true)) {
     $tpl = (string)($_POST['tpl'] ?? '');
     if (!td_tpl_ok($tpl)) out(['error' => 'Bad name.'], 400);
     $file = td_tpl_file($tpl);
@@ -497,6 +497,19 @@ function post_action($action) {
         $st->bindValue(':t', $tpl); $st->bindValue(':ts', $now, SQLITE3_INTEGER); $st->bindValue(':x', gzcompress($xml, 9), SQLITE3_BLOB); $st->execute();
         if (!@unlink($file)) { td_db()->exec('DELETE FROM archive WHERE tpl = ' . td_q($tpl)); out(['error' => 'Could not remove it from the flash drive.'], 500); }
         td_add_event($now, $tpl, 'archived', ['name' => $n['name'] ?? $tpl, 'note' => 'Moved out of Add Container\'s list. Kept here, with its icon.']);
+        $t = td_meta('templates', []); unset($t[$tpl]); td_set_meta('templates', $t);
+        out(['ok' => true]);
+      }
+      // delete a template whose container is gone: the file leaves the flash drive; its history stays here,
+      // so any version can still be restored
+      if ($action === 'deltemplate') {
+        if (!is_file($file)) out(['error' => 'That template is no longer on the flash drive.'], 404);
+        $xml = file_get_contents($file);
+        $n = td_norm($xml);
+        foreach (array_keys(td_containers() ?? []) as $c) if (strcasecmp($c, $tpl) === 0 || ($n && strcasecmp($c, $n['name']) === 0)) out(['error' => "$c still exists, so its template stays."], 409);
+        td_take($tpl, $xml, $now, 'scan');   // its newest version is in the history first
+        if (!@unlink($file)) out(['error' => 'Could not remove it from the flash drive.'], 500);
+        td_add_event($now, $tpl, 'template_removed', ['name' => $n['name'] ?? $tpl, 'note' => 'Deleted from the flash drive with Template Deck. Its history stays here.']);
         $t = td_meta('templates', []); unset($t[$tpl]); td_set_meta('templates', $t);
         out(['ok' => true]);
       }

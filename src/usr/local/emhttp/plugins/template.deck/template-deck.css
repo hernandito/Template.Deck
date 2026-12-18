@@ -132,7 +132,7 @@
 
 /* the timeline: one rail, day dots and change dots centred on it */
 #tdeck .tdk-tline { list-style: none; margin: 10px 0 0; padding: 4px 0 0 32px; overflow: auto; flex: 1; min-height: 0; position: relative; }
-#tdeck .tdk-tline > li { position: relative; }
+#tdeck .tdk-tline > li { position: relative; display: flow-root; }   /* holds its cards' margins, so the line reaches the next date */
 #tdeck .tdk-tline > li::before { content: ""; position: absolute; left: -21px; top: 0; bottom: 0; width: 2px; background: var(--tdk-line); }
 #tdeck .tdk-tline > li:first-child::before { top: 12px; }
 #tdeck .tdk-tline > li:last-of-type::before { bottom: auto; height: 14px; }
@@ -143,7 +143,7 @@
 #tdeck .tdk-dl b { font: 700 14px var(--tdk-display); }
 #tdeck .tdk-dh .tdk-dayacc { margin: 2px 0 2px; }
 #tdeck .tdk-dh .tdk-n { font-size: 12px; color: var(--tdk-muted); }
-#tdeck .tdk-ev { position: relative; padding: 0 0 14px; }
+#tdeck .tdk-ev { position: relative; border: 1px solid #bfbfbf; padding: 10px; border-radius: 12px; margin-bottom: 12px; background-color: #f7f7f7; }
 #tdeck .tdk-ev::before { content: ""; position: absolute; left: -26px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--tdk-panel); border: 2px solid var(--tdk-muted); z-index: 1; box-sizing: border-box; }
 #tdeck .tdk-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #tdeck .tdk-t { font: 600 11.5px var(--tdk-mono); color: var(--tdk-muted); }
@@ -291,7 +291,7 @@
 #tdeck .tdk-who .tdk-av { width: 42px; height: 42px; border-radius: 10px; font-size: 18px; }
 #tdeck .tdk-who { gap: 10px; }
 #tdeck .tdk-ev .tdk-top { min-height: 44px; }
-#tdeck .tdk-ev::before { top: 16px; }
+#tdeck .tdk-ev::before { top: 26px; }
 /* the time sits at the far right of the line, so each change starts with its icon */
 #tdeck .tdk-ev .tdk-top .tdk-t { order: 9; margin-left: 0; padding-left: 12px; }
 /* the band starts at the timeline's left edge and runs under the day's dot */
@@ -299,8 +299,8 @@
 #tdeck .tdk-dh::before { left: 5px; box-shadow: none; }
 #tdeck.tdk-dark .tdk-dh::before { background: var(--tdk-muted); }
 /* several changes on one day: a faint line between them */
-#tdeck .tdk-ev + .tdk-ev { border-top: 1px solid var(--tdk-rowline); padding-top: 12px; }
-#tdeck .tdk-ev + .tdk-ev::before { top: 28px; }
+#tdeck .tdk-ev + .tdk-ev { padding-top: 10px; }
+#tdeck .tdk-ev + .tdk-ev::before { top: 26px; }
 #tdeck .tdk-icons-day .tdk-av { width: 36px; height: 36px; border-radius: 8px; font-size: 15px; }
 /* History starts: the templates first recorded that day, as tiles */
 #tdeck .tdk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 8px 0 4px; }
@@ -452,7 +452,7 @@
 #tdeck .tdk-body { grid-template-rows: minmax(0, 1fr); }
 #tdeck .tdk-body > .tdk-side { grid-column: 1; grid-row: 1; }
 #tdeck .tdk-body > .tdk-right { grid-column: 2; grid-row: 1; }
-#tdeck .tdk-side > .tdk-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px 2px 10px; margin-bottom: 2px; border-bottom: 1px solid var(--tdk-line2); }
+#tdeck .tdk-side > .tdk-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px 2px 1px; margin-bottom: 2px; border-bottom: none; }
 #tdeck .tdk-side > .tdk-head h1 { font: 700 18px/1.1 var(--tdk-display); }
 #tdeck .tdk-side > .tdk-head .tdk-logo { width: 30px; height: 30px; }
 @media (max-width: 900px) {
@@ -516,8 +516,8 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-tline.tdk-one .tdk-ev .tdk-top .tdk-h { font: 600 13px/1.3 var(--tdk-display); font-style: normal; color: #3a3a3a; top: 0; }
 #tdeck .tdk-tline.tdk-one .tdk-ev .tdk-top .tdk-t { padding-left: 10px; }
 #tdeck .tdk-tline.tdk-one .tdk-ev > :not(.tdk-top) { margin-left: 16px; }
-#tdeck .tdk-tline.tdk-one .tdk-ev::before { top: 4px; }
-#tdeck .tdk-tline.tdk-one .tdk-ev + .tdk-ev::before { top: 16px; }
+#tdeck .tdk-tline.tdk-one .tdk-ev::before { top: 14px; }
+#tdeck .tdk-tline.tdk-one .tdk-ev + .tdk-ev::before { top: 14px; }
 
 /* the timeline never scrolls sideways; accordions in it don't need the grid's extra side room */
 #tdeck .tdk-tline { overflow-x: hidden; }
@@ -553,3 +553,6 @@ div.title:first-of-type { margin-bottom: 1px; }
 /* the All changes symbol: 🞺 from Noto Sans Symbols 2 (only that glyph is loaded) */
 #tdeck .tdk-allch { font: 400 17px/1 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; display: block; transform: translateY(-.5px); }
 #tdeck .tdk-av.tdk-lg .tdk-allch { font-size: 30px; }
+/* change cards: theme colours in the dark theme; the "History starts here" entry is the card itself */
+#tdeck.tdk-dark .tdk-ev { border-color: var(--tdk-line); background-color: var(--tdk-soft); }
+#tdeck .tdk-ev > .tdk-start { border: 0; padding: 0; background: none; }

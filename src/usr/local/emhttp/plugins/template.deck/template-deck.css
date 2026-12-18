@@ -559,3 +559,9 @@ div.title:first-of-type { margin-bottom: 1px; }
 /* dots on the line: positioned from inside their box's 1px border, so 1px further left to sit centred on the line */
 #tdeck .tdk-ev::before { left: -27px; }
 #tdeck .tdk-dh::before { left: 4px; }
+#tdeck.tdk-dark .tdk-tline.tdk-one .tdk-ev .tdk-top .tdk-h { color: var(--tdk-ink2); }
+/* dark theme: the fixed light greys from the tuned rules follow the theme instead */
+#tdeck.tdk-dark .tdk-ch li { border-bottom-color: var(--tdk-line2); }
+#tdeck.tdk-dark .tdk-secl { border-bottom-color: var(--tdk-line); }
+#tdeck.tdk-dark .tdk-bt b.tdk-bkh { border-bottom-color: var(--tdk-line); }
+#tdeck.tdk-dark .tdk-fold .tdk-grid { border-top-color: var(--tdk-line2); }

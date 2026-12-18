@@ -705,5 +705,18 @@
     } catch (e) { /* next time */ }
   }, 60000);
 
+  // the page fills exactly the space between where it starts and unRAID's footer, whatever the
+  // header, theme or window height, so the Template check bar always shows at the bottom
+  function fitHeight() {
+    if (innerWidth <= 900) { root.style.height = ''; return; }   // narrow screens scroll the whole page
+    const top = root.getBoundingClientRect().top + scrollY;
+    const foot = document.getElementById('footer');
+    const fh = foot && getComputedStyle(foot).position === 'fixed' ? foot.offsetHeight : 0;
+    root.style.height = Math.max(480, Math.floor(innerHeight - top - fh - 12)) + 'px';
+  }
+  fitHeight();
+  addEventListener('resize', fitHeight);
+  addEventListener('load', fitHeight);
+
   refresh().then(checkOnOpen);
 })();

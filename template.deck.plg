@@ -3,8 +3,8 @@
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
 <!ENTITY version   "2026.12.18">
-<!ENTITY md5       "00000000000000000000000000000000">
-<!ENTITY sha256    "0000000000000000000000000000000000000000000000000000000000000000">
+<!ENTITY md5       "09794802b1f4448052ad7c10f5c64516">
+<!ENTITY sha256    "d942807edc642dcb0d120e04d90ac3e6e03e6f1cf3f2c4d8ebeab238492f1ccf">
 <!ENTITY github    "hernandito/Template.Deck">
 <!ENTITY support   "https://github.com/hernandito/Template.Deck/issues">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">

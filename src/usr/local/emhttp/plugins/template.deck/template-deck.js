@@ -8,6 +8,31 @@
   const API = '/plugins/template.deck/include/api.php';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---- tooltips: anything with data-tip; drawn above everything, kept on screen ----
+  // tdk-tb puts it below, tdk-tl / tdk-tr line it up with the left / right edge
+  const tipEl = document.createElement('div');
+  tipEl.className = 'tdk-tipx'; tipEl.setAttribute('role', 'tooltip');
+  root.appendChild(tipEl);
+  let tipFor = null;
+  const hideTip = () => { tipFor = null; tipEl.classList.remove('tdk-show'); };
+  const showTip = (el) => {
+    tipFor = el; tipEl.textContent = el.dataset.tip;
+    const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
+    let top = el.classList.contains('tdk-tb') ? r.bottom + 8 : r.top - t.height - 8;
+    if (top < 4) top = r.bottom + 8;
+    if (top + t.height > innerHeight - 4) top = r.top - t.height - 8;
+    let left = el.classList.contains('tdk-tl') ? r.left : el.classList.contains('tdk-tr') ? r.right - t.width : r.left + r.width / 2 - t.width / 2;
+    left = Math.max(6, Math.min(left, innerWidth - t.width - 6));
+    tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
+    tipEl.classList.add('tdk-show');
+  };
+  root.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-tip]'); if (el && el.dataset.tip && el !== tipFor) showTip(el); else if (!el && tipFor) hideTip(); });
+  root.addEventListener('mouseleave', hideTip);
+  root.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible') && el.dataset.tip) showTip(el); });
+  root.addEventListener('focusout', hideTip);
+  root.addEventListener('click', hideTip, true);
+  addEventListener('scroll', hideTip, true);
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const pad = (n) => String(n).padStart(2, '0');
   const dayOf = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -206,9 +231,17 @@
     const head = all
       ? `<div class="tdk-thead"><span class="tdk-av tdk-lg tdk-allic">${allSvg}</span><div class="tdk-grow"><h3>All changes</h3><div class="tdk-meta">Every template change, newest first · click a name to open its own history</div></div></div>`
       : `<div class="tdk-thead">${av(c || sel, 'tdk-lg' + (c && c.state !== 'running' ? ' tdk-grey' : ''))}<div class="tdk-grow"><h3 class="tdk-c">${esc(c ? c.name : sel)}</h3><div class="tdk-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
-          <div class="tdk-btns">${c && c.state !== 'gone' ? `<button type="button" class="tdk-btn tdk-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}</div></div>`;
+          <div class="tdk-btns">${c && c.state !== 'gone' ? `<button type="button" class="tdk-btn tdk-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}${goneInstall(c)}</div></div>`;
     $('tdk-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="tdk-tline" id="tdk-tline">${html}</ol>`;
   }
+  // a deleted container whose template is still there (or archived here): install it again
+  const unusedOf = (tpl) => checks && checks.unused ? checks.unused.find((x) => x.tpl.toLowerCase() === String(tpl).toLowerCase()) : null;
+  const goneInstall = (c) => {
+    if (!c || c.state !== 'gone') return '';
+    const u = unusedOf(c.tpl);
+    if (!c.template && !u) return '';
+    return `<button type="button" class="tdk-btn tdk-tr" data-act="reinst" data-t="${esc(u ? u.tpl : c.tpl)}" data-tip="Opens unRAID's Add Container page with this template filled in${u && u.archived ? ' (it goes back in Add Container\'s list first)' : ''}. Review or edit it there; nothing is installed until you click Apply.">Edit / Install…</button>`;
+  };
   const state = (c) => !c ? '' : c.state === 'running' ? '<span class="tdk-pill tdk-p-ok">running</span>' : c.state === 'stopped' ? '<span class="tdk-pill tdk-p-gray">stopped</span>'
     : c.template ? '<span class="tdk-pill tdk-p-warn">no container · template only</span>' : '<span class="tdk-pill tdk-p-bad">deleted</span>';
 
@@ -270,7 +303,7 @@
     const n = v.norm, c = Object.values(n.config);
     const F = { Repository: 'Image', Network: 'Network', MyIP: 'Fixed IP', WebUI: 'WebUI', Privileged: 'Privileged', ExtraParams: 'Extra parameters', PostArgs: 'Post arguments', CPUset: 'CPU pinning', Shell: 'Console shell', ExtraNetworks: 'Extra networks' };
     const gen = Object.entries(F).filter(([k]) => n.fields[k]).map(([k, l]) => `<tr><td>${l}</td><td><code>${esc(n.fields[k])}</code></td></tr>`).join('');
-    const sec = SECTIONS.map(([t, l]) => { const rows = c.filter((x) => x.type === t); return rows.length ? `<div class="tdk-secl">${l}</div><table class="tdk-kv">` + rows.map((x) => `<tr><td>${esc(x.name || x.target)}${x.target && x.name && x.name !== x.target ? `<br><code>${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="tdk-arr">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>' : ''; }).join('');
+    const sec = SECTIONS.map(([t, l]) => { const rows = c.filter((x) => x.type === t); return rows.length ? `<div class="tdk-secl">${l}</div><table class="tdk-kv">` + rows.map((x) => `<tr><td>${esc(x.name || x.target)}${x.target && x.name && !x.name.includes(x.target) ? `<code class="tdk-tg">${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="tdk-mode">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>' : ''; }).join('');
     openWin(`<h4 id="tdk-wh">${esc(n.name || v.tpl)} <span style="color:var(--tdk-muted);font-weight:500">· ${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</span></h4>
       <div class="tdk-sub">Read only: the template as it was, the way unRAID's edit page lists it. Hidden values (passwords, keys) stay hidden.</div>
       <div class="tdk-secl">General</div><table class="tdk-kv">${gen}</table>${sec}
@@ -323,7 +356,7 @@
     const maxB = b.biggest.length ? b.biggest[0][1] : 1;
     const logs = (b.log || []).map((l) => `<span class="${l.includes('[❌]') ? 'tdk-e' : l.includes('[⚠️]') ? 'tdk-w' : ''}">${esc(l)}</span>`).join('\n');
     const sets = b.sets.map((s) => `<tr><td>${esc(dayLabel(s.day))}</td><td>${s.ok ? '<span class="tdk-pill tdk-p-ok">ok</span>' : '<span class="tdk-pill tdk-p-bad">failed</span>'}</td><td>${size(s.size)}</td></tr>`).join('');
-    openWin(`<h4 id="tdk-wh">Appdata backup</h4><div class="tdk-sub">From the Appdata Backup plugin. Read only: Template Deck never changes its settings or backups.</div>
+    openWin(`<h4 id="tdk-wh">Appdata Backup</h4><div class="tdk-sub">From the Appdata Backup plugin. Read only: Template Deck never changes its settings or backups.</div>
       ${b.good ? `<p>Last good backup: <b>${esc(dayLabel(b.good.day))}</b>${b.good.size ? ', ' + size(b.good.size) : ''}${b.good.duration ? ', took ' + dur(b.good.duration) : ''}. ${b.apps} apps in the newest set.</p>` : '<p>No good backup found.</p>'}
       ${b.failedRun ? `<p class="tdk-warnline">${b.failedRun === 1 ? 'Last night failed' : b.failedRun + ' nights in a row failed'}. Last night: ${esc(plain(b.lastMsg))}.</p>${b.lastMsg ? `<p style="font-size:12px;color:var(--tdk-muted)">${esc(b.lastMsg)}</p>` : ''}` : ''}
       ${b.biggest.length ? `<div class="tdk-secl">Biggest in the newest set</div><ul class="tdk-bars">${b.biggest.map(([n, s]) => `<li><span>${esc(n)}</span><span class="tdk-bar"><i style="width:${Math.max(3, Math.round(s / maxB * 100))}%"></i></span><span class="tdk-num">${size(s)}</span></li>`).join('')}</ul>` : ''}
@@ -351,7 +384,7 @@
       const cls = c.level === 'sick' ? 'tdk-sick' : c.level === 'amber' ? 'tdk-off tdk-amber' : c.state !== 'running' ? 'tdk-off' : '';
       const tip = c.name + (c.level === 'ok' ? (c.state === 'running' ? '' : ' · stopped') : ' · ' + c.why[0].replace(/\.$/, ''));
       const inner = c.icon ? `<img src="${API}?a=icon&amp;tpl=${encodeURIComponent(c.name)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tdk-ltr',textContent:'${esc(c.name[0].toUpperCase())}'}))">` : `<span class="tdk-ltr">${esc(c.name[0].toUpperCase())}</span>`;
-      return `<button type="button" class="tdk-ico tdk-tb ${cls}" data-act="pop" data-c="${esc(c.name)}" data-tip="${esc(tip)}" aria-label="${esc(c.name)}">${inner}</button>`;
+      return `<button type="button" class="tdk-ico ${cls}" data-act="pop" data-c="${esc(c.name)}" data-tip="${esc(tip)}" aria-label="${esc(c.name)}">${inner}</button>`;
     }).join('');
   }
   function popWin(name) {
@@ -470,7 +503,12 @@
         <span data-tip="Opens a warning window first. Deleting can't be undone."><button type="button" class="tdk-btn tdk-sm" data-act="delf" data-n="${esc(d.name)}">Delete…</button></span></div>`;
     $('tdk-apick').dataset.info = JSON.stringify(d);
   }
-  async function refreshChecks() { try { checks = await get('a=checks'); } catch (e) { checks = null; } renderChecks(); }
+  async function refreshChecks() {
+    try { checks = await get('a=checks'); } catch (e) { checks = null; }
+    renderChecks();
+    // a deleted container's heading may now offer Edit / Install (archived templates are only known from here)
+    if (sel !== '*' && byKey()[sel.toLowerCase()]?.state === 'gone') renderTimeline();
+  }
 
   // ---- loading ----
   async function refresh() {
@@ -539,7 +577,7 @@
         if ($('tdk-tsel')) { $('tdk-tsel').value = t; tpick(t); }
       }
       else if (b.dataset.act === 'reinst') {
-        const u = checks.unused.find((x) => x.tpl === b.dataset.t);
+        const u = unusedOf(b.dataset.t) || { tpl: b.dataset.t, name: byKey()[b.dataset.t.toLowerCase()]?.name || b.dataset.t, archived: false };
         openWin(`<h4 id="tdk-wh">Reinstall ${esc(u.name)}?</h4><p>${u.archived ? 'The template goes back in Add Container\'s list, then ' : ''}unRAID's <b>Add Container</b> page opens with it filled in. You review it and click Apply; unRAID shows its own progress while it pulls the image and creates the container.</p>
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="reinst" data-t="${esc(u.tpl)}">Open Add Container</button></div>`);
       }

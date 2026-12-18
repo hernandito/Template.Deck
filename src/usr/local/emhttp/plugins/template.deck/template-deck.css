@@ -57,13 +57,11 @@
 #tdeck .tdk-btn[disabled] { opacity: .45; cursor: default; pointer-events: none; }
 #tdeck .tdk-btn:focus-visible, #tdeck .tdk-row:focus-visible, #tdeck .tdk-chip:focus-visible, #tdeck .tdk-day:focus-visible, #tdeck .tdk-acc > button:focus-visible, #tdeck .tdk-who:focus-visible { outline: 2px solid var(--tdk-blue); outline-offset: 2px; }
 #tdeck .tdk-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-#tdeck [data-tip] { position: relative; }
-#tdeck [data-tip]:hover::after, #tdeck [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 60;
-  width: max-content; max-width: 260px; white-space: normal; text-align: left; padding: 6px 9px; border-radius: 7px; background: var(--tdk-tip-bg); color: var(--tdk-tip-ink);
-  font: 500 12px/1.4 var(--tdk-body); letter-spacing: normal; text-transform: none; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
-#tdeck [data-tip].tdk-tl:hover::after, #tdeck [data-tip].tdk-tl:focus-visible::after { left: 0; transform: none; }
-#tdeck [data-tip].tdk-tr:hover::after, #tdeck [data-tip].tdk-tr:focus-visible::after { left: auto; right: 0; transform: none; }
-#tdeck [data-tip].tdk-tb:hover::after, #tdeck [data-tip].tdk-tb:focus-visible::after { bottom: auto; top: calc(100% + 8px); }
+/* tooltips: one floating element placed by the script, so no box with hidden overflow can cut them off */
+#tdeck .tdk-tipx { position: fixed; z-index: 10050; width: max-content; max-width: 260px; white-space: normal; text-align: left; padding: 6px 9px; border-radius: 7px;
+  background: var(--tdk-tip-bg); color: var(--tdk-tip-ink); font: 500 12px/1.4 var(--tdk-body); letter-spacing: normal; text-transform: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; opacity: 0; transition: opacity .12s ease; }
+#tdeck .tdk-tipx.tdk-show { opacity: 1; }
 #tdeck .tdk-pill { display: inline-block; padding: 0 8px; border-radius: 999px; font: 700 11px/1.75 var(--tdk-body); letter-spacing: .02em; white-space: nowrap; border: 1px solid transparent; }
 #tdeck .tdk-p-ok { background: var(--tdk-ok-soft); color: var(--tdk-ok); border-color: color-mix(in srgb, var(--tdk-ok) 45%, transparent); }
 #tdeck .tdk-p-bad { background: var(--tdk-bad-soft); color: var(--tdk-bad); border-color: color-mix(in srgb, var(--tdk-bad) 45%, transparent); }
@@ -100,7 +98,7 @@
 #tdeck .tdk-av img { width: 100%; height: 100%; object-fit: contain; background: transparent; }
 #tdeck .tdk-av.tdk-has-img { background: transparent; }
 #tdeck .tdk-av.tdk-lg { width: 44px; height: 44px; border-radius: 10px; font-size: 19px; }
-#tdeck .tdk-av.tdk-grey { filter: grayscale(1); opacity: .55; }
+#tdeck .tdk-av.tdk-grey { filter: grayscale(1); opacity: .25; }
 #tdeck .tdk-row.tdk-gone .tdk-av { filter: grayscale(1); opacity: .5; }
 
 /* right column */
@@ -176,7 +174,7 @@
 #tdeck .tdk-win h4 { margin: 0 0 6px; font: 700 18px var(--tdk-display); letter-spacing: -.01em; color: var(--tdk-ink); }
 #tdeck .tdk-win p { margin: 0 0 10px; font-size: 13.5px; }
 #tdeck .tdk-win .tdk-sub { color: var(--tdk-muted); font-size: 12.5px; margin-bottom: 12px; }
-#tdeck .tdk-secl { font: 700 11px var(--tdk-body); letter-spacing: .06em; text-transform: uppercase; color: var(--tdk-muted); margin: 12px 0 4px; }
+#tdeck .tdk-secl { font: 700 12px var(--tdk-body); letter-spacing: .06em; text-transform: uppercase; color: var(--tdk-muted); margin: 16px 0 4px; border-bottom: 1px solid #a9a9a9; padding-bottom: 2px; }
 #tdeck .tdk-win p { text-align: left; }
 #tdeck table.tdk-kv { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 0; }
 #tdeck table.tdk-kv tr, #tdeck table.tdk-kv tr:nth-child(even), #tdeck table.tdk-kv td, #tdeck table.tdk-kv th { background: transparent; height: auto !important; line-height: 1.4; }
@@ -192,7 +190,7 @@
 #tdeck .tdk-warnline { color: var(--tdk-bad); font-weight: 600; font-size: 13px; }
 #tdeck .tdk-fn { color: var(--tdk-blue); font-weight: 600; }
 #tdeck select.tdk-dd { width: auto !important; max-width: 45%; display: inline-block; padding: 4px 8px; border: 1px solid var(--tdk-line); border-radius: 7px; background: var(--tdk-soft); color: var(--tdk-ink2); font: 13px var(--tdk-body); margin: 0; min-width: 0; }
-#tdeck .tdk-log { max-height: 320px; overflow: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--tdk-line); border-radius: 8px; background: var(--tdk-soft); font: 11.5px/1.5 var(--tdk-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#tdeck .tdk-log { max-height: 320px; overflow: auto; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--tdk-soft); font: 11.5px/1.5 var(--tdk-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 #tdeck .tdk-log .tdk-e { color: var(--tdk-bad); }
 #tdeck .tdk-log .tdk-w { color: var(--tdk-warn); }
 #tdeck .tdk-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
@@ -243,7 +241,7 @@
   background: var(--tdk-soft) !important; border: 1px solid var(--tdk-line2) !important; padding: 3px !important; margin: 0 !important; min-width: 0 !important; position: relative; }
 #tdeck .tdk-ico img { width: 100%; height: 100%; object-fit: contain; }
 #tdeck .tdk-ico .tdk-ltr { font: 700 15px var(--tdk-body); color: var(--tdk-ink2); }
-#tdeck .tdk-ico.tdk-off img, #tdeck .tdk-ico.tdk-off .tdk-ltr { filter: grayscale(1); opacity: .45; }
+#tdeck .tdk-ico.tdk-off img, #tdeck .tdk-ico.tdk-off .tdk-ltr { filter: grayscale(1); opacity: .25; }
 #tdeck .tdk-ico.tdk-amber { box-shadow: 0 0 0 2px var(--tdk-panel), 0 0 0 4px var(--tdk-warn) !important; }
 #tdeck .tdk-ico.tdk-sick { box-shadow: 0 0 0 2px var(--tdk-panel), 0 0 0 4px var(--tdk-bad) !important; }
 #tdeck .tdk-ico:focus-visible { outline: 2px solid var(--tdk-blue); outline-offset: 3px; }
@@ -395,3 +393,18 @@
 #tdeck .tdk-bt.tdk-bkept span { font-size: 12.5px; color: var(--tdk-ink2); white-space: normal; }
 #tdeck .tdk-bt.tdk-bkept span.tdk-bkn { font-size: 11.5px; color: var(--tdk-muted); }
 #tdeck .tdk-bk { row-gap: 10px; padding: 10px 12px 12px; }
+/* the day line takes the height of its own text, not the page's taller line */
+#tdeck .tdk-dh .tdk-dayacc { margin: 0; line-height: 1.2; }
+#tdeck .tdk-dh .tdk-dayacc > button { display: inline-block; vertical-align: top; }
+/* accordion lines keep their colours on hover (unRAID's theme turns hovered button text white) */
+#tdeck .tdk-acc > button:hover, #tdeck .tdk-acc > button:focus { color: var(--tdk-ink2) !important; background: none !important; box-shadow: none !important; }
+#tdeck .tdk-acc > button:hover b, #tdeck .tdk-acc > button:focus b { color: var(--tdk-blue) !important; text-decoration: underline; text-underline-offset: 2px; }
+/* View this version: label and value share a baseline; the container-side path or port under its name only when the name doesn't already say it; the access mode as a small tag */
+#tdeck table.tdk-kv td, #tdeck table.tdk-kv th { vertical-align: baseline !important; }
+#tdeck table.tdk-kv td code { font-size: 12px; }
+#tdeck table.tdk-kv code.tdk-tg { display: block; margin-top: 2px; font-size: 11px; color: var(--tdk-muted); }
+#tdeck .tdk-mode { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--tdk-line2); border-radius: 4px; font: 600 10.5px/1.5 var(--tdk-mono); color: var(--tdk-muted); vertical-align: 1px; }
+/* every section of a version lines its values up at the same place; long values wrap */
+#tdeck table.tdk-kv:not(.tdk-cmp) { table-layout: fixed; }
+#tdeck table.tdk-kv:not(.tdk-cmp) td:first-child { width: 34%; }
+#tdeck table.tdk-kv code { white-space: pre-wrap; overflow-wrap: anywhere; }

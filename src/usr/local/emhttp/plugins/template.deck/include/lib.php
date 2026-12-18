@@ -20,6 +20,11 @@ const TD_ICONS     = '/var/lib/docker/unraid/images';
 const TD_AB_CONFIG = '/boot/config/plugins/appdata.backup/config.json';
 const TD_AB_STATUS = '/boot/config/plugins/appdata.backup/status.json';
 const TD_AB_LOG    = '/tmp/appdata.backup/ab.log';
+const TD_AB_PLG    = '/var/log/plugins/appdata.backup.plg';
+
+// Appdata Backup counts as in use only while the plugin is installed AND has its settings; settings
+// left on the flash drive after removing it don't count
+function td_ab_installed() { return file_exists(TD_AB_PLG) && is_file(TD_AB_CONFIG); }
 
 // Where the database lives: appdata/template.deck. When the appdata share stays on one pool,
 // use that pool's path directly so a check never has to go through the user-share layer.

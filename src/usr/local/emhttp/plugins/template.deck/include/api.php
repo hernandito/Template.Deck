@@ -386,7 +386,7 @@ function cleanup_candidates() {
 
 // --- Appdata Backup, summarised ---------------------------------------------------------------
 function backup_summary() {
-  if (!is_file(TD_AB_CONFIG)) return ['installed' => false];
+  if (!td_ab_installed()) return ['installed' => false];
   $cfg = json_decode(@file_get_contents(TD_AB_CONFIG), true) ?: [];
   $status = json_decode(@file_get_contents(TD_AB_STATUS), true) ?: [];
   $dest = rtrim($cfg['destination'] ?? '', '/');

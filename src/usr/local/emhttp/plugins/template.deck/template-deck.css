@@ -518,3 +518,20 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-tline.tdk-one .tdk-ev > :not(.tdk-top) { margin-left: 16px; }
 #tdeck .tdk-tline.tdk-one .tdk-ev::before { top: 4px; }
 #tdeck .tdk-tline.tdk-one .tdk-ev + .tdk-ev::before { top: 16px; }
+
+/* the timeline never scrolls sideways; accordions in it don't need the grid's extra side room */
+#tdeck .tdk-tline { overflow-x: hidden; }
+#tdeck .tdk-acc .tdk-fold > div { margin: 0; padding: 0; }
+/* "Also changed this day": each entry = {icon} Name  hh:mm  headline, what changed indented under the name */
+#tdeck .tdk-aev { padding: 8px 0; }
+#tdeck .tdk-aev + .tdk-aev { border-top: 1px solid var(--tdk-line2); }
+#tdeck .tdk-aevh { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+#tdeck .tdk-aevh .tdk-av { width: 28px; height: 28px; border-radius: 7px; font-size: 12px; }
+#tdeck .tdk-aevn { all: unset; cursor: pointer; font: 600 15px var(--tdk-display); color: var(--tdk-ink2); }
+#tdeck .tdk-aevn:hover { color: var(--tdk-blue); text-decoration: underline; text-underline-offset: 2px; }
+#tdeck .tdk-aevt { font: 600 11.5px var(--tdk-mono); color: var(--tdk-muted); }
+#tdeck .tdk-aevk { font: italic 500 12px var(--tdk-body); color: var(--tdk-blue); }
+#tdeck .tdk-aevb { margin-left: 37px; }
+#tdeck .tdk-aevb .tdk-ch { margin: 6px 0 2px; }
+#tdeck .tdk-aevb .tdk-notep { margin: 4px 0 0; }
+#tdeck .tdk-acc:not(.tdk-dayacc) .tdk-inner { padding: 2px 14px; background: var(--tdk-panel); }

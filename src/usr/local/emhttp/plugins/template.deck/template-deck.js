@@ -595,7 +595,9 @@
         inner.dataset.done = 1; inner.textContent = 'Loading…';
         const j = await get('a=events&day=' + a.dataset.also).catch(() => ({ events: [] }));
         const others = j.events.filter((x) => x.tpl.toLowerCase() !== sel.toLowerCase());
-        inner.innerHTML = others.map((x) => `<div style="margin-bottom:8px">${evBody(x, true).replace(/<div class="tdk-btns">[\s\S]*<\/div>\s*$/, '')}</div>`).join('') || 'Nothing else changed.';
+        // each: {icon} Name  hh:mm, the headline beside it, then what changed indented under the name
+        inner.innerHTML = others.map((x) => `<div class="tdk-aev"><div class="tdk-aevh">${av(x.tpl)}<button type="button" class="tdk-aevn" data-sel="${esc(x.tpl)}" data-tip="Open ${esc(x.name)}'s history">${esc(x.name)}</button><span class="tdk-aevt">${hm(x.ts)}</span><span class="tdk-aevk">${esc(headline(x))}</span></div>
+          <div class="tdk-aevb">${changeList(x.data.changes)}${x.data.note ? `<div class="tdk-notep">${esc(x.data.note)}</div>` : ''}</div></div>`).join('') || '<div class="tdk-notep">Nothing else changed.</div>';
       }
       return;
     }

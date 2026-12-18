@@ -447,3 +447,14 @@
 #tdeck .tdk-tcres { animation: tdk-fade .45s ease-out both; }
 #tdeck .tdk-bk:not([hidden]) { animation: tdk-in .4s cubic-bezier(.2, .7, .3, 1) both; }
 #tdeck .tdk-stats { animation: tdk-fade .35s ease-out both; }
+
+/* the logo and title sit at the top of the side panel; side panel and right column start level */
+#tdeck .tdk-body { grid-template-rows: minmax(0, 1fr); }
+#tdeck .tdk-body > .tdk-side { grid-column: 1; grid-row: 1; }
+#tdeck .tdk-body > .tdk-right { grid-column: 2; grid-row: 1; }
+#tdeck .tdk-side > .tdk-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px 2px 10px; margin-bottom: 2px; border-bottom: 1px solid var(--tdk-line2); }
+#tdeck .tdk-side > .tdk-head h1 { font: 700 18px/1.1 var(--tdk-display); }
+#tdeck .tdk-side > .tdk-head .tdk-logo { width: 30px; height: 30px; }
+@media (max-width: 900px) {
+  #tdeck .tdk-body > .tdk-side, #tdeck .tdk-body > .tdk-right { grid-column: 1; grid-row: auto; }
+}

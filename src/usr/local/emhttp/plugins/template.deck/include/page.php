@@ -10,12 +10,11 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
 
 <div id="tdeck" class="tdk-<?=$tdTheme?>">
   <div class="tdk-body">
-    <header class="tdk-head">
-      <img class="tdk-logo" src="<?autov('/plugins/template.deck/templatedeck-logo.png')?>" alt="" aria-hidden="true">
-      <h1>Template Deck</h1>
-    </header>
-
     <aside class="tdk-panel tdk-side" aria-label="Containers">
+      <header class="tdk-head">
+        <img class="tdk-logo" src="<?autov('/plugins/template.deck/templatedeck-logo.png')?>" alt="" aria-hidden="true">
+        <h1>Template Deck</h1>
+      </header>
       <input id="tdk-q" class="tdk-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off">
       <label class="tdk-hide"><input type="checkbox" id="tdk-hidedel" checked> Hide deleted</label>
       <div class="tdk-chips" role="group" aria-label="Show">

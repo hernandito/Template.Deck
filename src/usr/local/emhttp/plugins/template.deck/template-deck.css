@@ -408,3 +408,25 @@
 #tdeck table.tdk-kv:not(.tdk-cmp) { table-layout: fixed; }
 #tdeck table.tdk-kv:not(.tdk-cmp) td:first-child { width: 34%; }
 #tdeck table.tdk-kv code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* "should be running" vs "unhealthy": different colour AND shape, so they can't be confused.
+   Amber (yellow) dashed ring = stopped but set to autostart; solid red ring with a "!" badge = running but not healthy */
+#tdeck { --tdk-amber: #d9a000; --tdk-amber-ink: #946600; }
+#tdeck.tdk-dark { --tdk-amber: #f2c14e; --tdk-amber-ink: #f2c14e; }
+#tdeck .tdk-ico { overflow: visible; }
+#tdeck .tdk-ico img { border-radius: 6px; }
+#tdeck .tdk-ico.tdk-amber { box-shadow: none !important; outline: 2px dashed var(--tdk-amber); outline-offset: 2px; }
+#tdeck .tdk-ico.tdk-sick { box-shadow: 0 0 0 2px var(--tdk-panel), 0 0 0 4px var(--tdk-bad) !important; }
+#tdeck .tdk-ico.tdk-sick::after { content: "!"; position: absolute; top: -8px; right: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--tdk-bad); color: #fff;
+  font: 800 11px/16px var(--tdk-body); text-align: center; box-shadow: 0 0 0 2px var(--tdk-panel); }
+#tdeck .tdk-st-warn b { color: var(--tdk-amber-ink); }
+#tdeck .tdk-why.tdk-amber { border-color: var(--tdk-amber); }
+#tdeck .tdk-why.tdk-amber b { color: var(--tdk-amber-ink); }
+/* the legend shows a small sample of each */
+#tdeck .tdk-legend span { display: inline-flex; align-items: center; gap: 7px; }
+#tdeck .tdk-lw { color: var(--tdk-amber-ink); }
+#tdeck .tdk-sw { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 3px; background: linear-gradient(135deg, #3b82f6, #22c55e); position: relative; }
+#tdeck .tdk-sw.tdk-sw-off { background: #b8b8b8; opacity: .6; }
+#tdeck .tdk-sw.tdk-sw-amber { background: var(--tdk-soft); outline: 1.5px dashed var(--tdk-amber); outline-offset: 1.5px; }
+#tdeck .tdk-sw.tdk-sw-sick { background: var(--tdk-soft); box-shadow: 0 0 0 1.5px var(--tdk-panel), 0 0 0 3px var(--tdk-bad); }
+#tdeck .tdk-sw.tdk-sw-sick::after { content: "!"; position: absolute; top: -6px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--tdk-bad); color: #fff; font: 800 8px/10px var(--tdk-body); text-align: center; }

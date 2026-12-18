@@ -536,12 +536,10 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-aevb .tdk-notep { margin: 4px 0 0; }
 #tdeck .tdk-acc:not(.tdk-dayacc) .tdk-inner { padding: 2px 14px; background: var(--tdk-panel); }
 
-/* the arrow between an old and a new value: a drawn, bolder and larger arrow */
-#tdeck .tdk-to { display: inline-block; width: 18px; height: 12px; margin: 0 7px; vertical-align: -1px; background: currentColor; color: var(--tdk-ink2);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1.5 6h14M10.5 1.5 15.5 6l-5 4.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1.5 6h14M10.5 1.5 15.5 6l-5 4.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* the arrow between an old and a new value: ➔, a little smaller than the text, bold enough to see */
+#tdeck .tdk-to { display: inline-block; margin: 0 6px; font: 12px/1 var(--tdk-body); color: var(--tdk-ink2); vertical-align: baseline; text-decoration: none; }
 #tdeck .tdk-old .tdk-to { color: var(--tdk-bad); }
-#tdeck .tdk-bt .tdk-to { width: 14px; height: 10px; margin: 0 4px; color: var(--tdk-muted); }
+#tdeck .tdk-bt .tdk-to { margin: 0 3px; font-size: 10px; color: var(--tdk-muted); }
 
 /* Also changed this day: the name is plain text (unRAID's theme boxes every button), the box light grey,
    and what changed sits close under the name line */

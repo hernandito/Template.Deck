@@ -49,8 +49,8 @@
   root.addEventListener('focusout', hideTip);
   root.addEventListener('click', hideTip, true);
   addEventListener('scroll', hideTip, true);
-  // the arrow between an old and a new value: drawn (bolder and larger than the text character)
-  const ARR = '<span class="tdk-to" aria-label="to"></span>';
+  // the arrow between an old and a new value (➔: heavier than →, so it can be seen)
+  const ARR = '<span class="tdk-to" aria-label="to">➔</span>';
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const pad = (n) => String(n).padStart(2, '0');
   const dayOf = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };

@@ -482,3 +482,14 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck input.tdk-evq { flex: none; width: 220px; height: 32px; padding: 0 10px; margin: 0 0 0 auto; border: 1px solid var(--tdk-line); border-radius: 9px;
   background: var(--tdk-panel); color: var(--tdk-ink2); font: 13px var(--tdk-body); box-shadow: none; }
 #tdeck input.tdk-evq:focus { outline: 2px solid var(--tdk-blue); outline-offset: 1px; }
+
+/* View this version: three columns (name · container side · this server's side), the same widths in every section */
+#tdeck table.tdk-kv3 col.tdk-c1 { width: 30%; }
+#tdeck table.tdk-kv3 col.tdk-c2 { width: 27%; }
+#tdeck table.tdk-kv3 col.tdk-c3 { width: 43%; }
+#tdeck table.tdk-kv3 td:first-child { width: auto; }
+#tdeck table.tdk-kv3 tr.tdk-kvh th { font: 600 10.5px var(--tdk-body) !important; letter-spacing: .05em; text-transform: uppercase; color: var(--tdk-muted);
+  padding: 2px 6px 3px !important; border-bottom: 1px solid var(--tdk-line2); background: transparent !important; }
+#tdeck table.tdk-kv3 td:nth-child(2) code { color: var(--tdk-ink2); }
+#tdeck table.tdk-kv3 td { word-break: break-word; }
+#tdeck .tdk-win:has(table.tdk-kv3) { width: min(780px, 100%); }

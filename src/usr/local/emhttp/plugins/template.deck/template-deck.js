@@ -322,11 +322,20 @@
     const v = await get('a=version&id=' + id);
     const n = v.norm, c = Object.values(n.config);
     const F = { Repository: 'Image', Network: 'Network', MyIP: 'Fixed IP', WebUI: 'WebUI', Privileged: 'Privileged', ExtraParams: 'Extra parameters', PostArgs: 'Post arguments', CPUset: 'CPU pinning', Shell: 'Console shell', ExtraNetworks: 'Extra networks' };
-    const gen = Object.entries(F).filter(([k]) => n.fields[k]).map(([k, l]) => `<tr><td>${l}</td><td><code>${esc(n.fields[k])}</code></td></tr>`).join('');
-    const sec = SECTIONS.map(([t, l]) => { const rows = c.filter((x) => x.type === t); return rows.length ? `<div class="tdk-secl">${l}</div><table class="tdk-kv">` + rows.map((x) => `<tr><td>${esc(x.name || x.target)}${x.target && x.name && !x.name.includes(x.target) ? `<code class="tdk-tg">${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="tdk-mode">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>' : ''; }).join('');
+    // three columns for every section, same widths throughout: name · the container side · this server's side
+    const cols = '<colgroup><col class="tdk-c1"><col class="tdk-c2"><col class="tdk-c3"></colgroup>';
+    const HEAD = { Port: ['Container port', 'Host port'], Path: ['Container path', 'Host path'], Variable: ['Variable', 'Value'], Label: ['Label', 'Value'], Device: ['Device', 'Host device'] };
+    const gen = Object.entries(F).filter(([k]) => n.fields[k]).map(([k, l]) => `<tr><td>${l}</td><td colspan="2"><code>${esc(n.fields[k])}</code></td></tr>`).join('');
+    const sec = SECTIONS.map(([t, l]) => {
+      const rows = c.filter((x) => x.type === t);
+      if (!rows.length) return '';
+      const [h2, h3] = HEAD[t] || ['Key', 'Value'];
+      return `<div class="tdk-secl">${l}</div><table class="tdk-kv tdk-kv3">${cols}<tr class="tdk-kvh"><th>Name</th><th>${h2}</th><th>${h3}</th></tr>`
+        + rows.map((x) => `<tr><td>${esc(x.name || x.target)}</td><td>${x.name && x.name !== x.target ? `<code>${esc(x.target)}</code>` : ''}</td><td>${val(x.value)}${x.mode && t !== 'Variable' ? ` <span class="tdk-mode">${esc(x.mode)}</span>` : ''}</td></tr>`).join('') + '</table>';
+    }).join('');
     openWin(`<h4 id="tdk-wh">${esc(n.name || v.tpl)} <span style="color:var(--tdk-muted);font-weight:500">· ${esc(dayLabel(dayOf(v.ts)))}, ${hm(v.ts)}</span></h4>
       <div class="tdk-sub">Read only: the template as it was, the way unRAID's edit page lists it. Hidden values (passwords, keys) stay hidden.</div>
-      <div class="tdk-secl">General</div><table class="tdk-kv">${gen}</table>${sec}
+      <div class="tdk-secl">General</div><table class="tdk-kv tdk-kv3">${cols}${gen}</table>${sec}
       <div class="tdk-wbtns"><a class="tdk-btn" href="${API}?a=xml&amp;id=${v.id}" download>Download .xml</a><button type="button" class="tdk-btn" data-close>Close</button></div>`, false);
   }
   async function cmpWin(id, tpl, against) {

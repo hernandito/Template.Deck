@@ -460,15 +460,17 @@
   let checks = null;
   function renderChecks() {
     const box = $('tdk-tc');
-    if (!checks || checks.error) { box.hidden = true; return; }
+    if (checks && checks.error) { box.hidden = true; return; }
     box.hidden = false;
+    // the bar shows from the start; its summary fades in once the check is done
+    if (!checks) { $('tdk-tcsum').innerHTML = '<b class="tdk-tch">Template check</b><span class="tdk-wait">checking…</span>'; return; }
     let open = false;
     try { open = localStorage.getItem('tdk-tc-open') === '1'; } catch (e) { /* private window */ }
     box.classList.toggle('tdk-open', open);
     $('tdk-tcbtn').setAttribute('aria-expanded', open);
     const probs = checks.ports.length + checks.missing.length;
     const inList = checks.unused.filter((u) => !u.archived), arch = checks.unused.filter((u) => u.archived);
-    $('tdk-tcsum').innerHTML = `<b class="tdk-tch">Template check</b>${probs ? `<b class="tdk-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses`;
+    $('tdk-tcsum').innerHTML = `<b class="tdk-tch">Template check</b><span class="tdk-tcres">${probs ? `<b class="tdk-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses</span>`;
     const dupNames = {};
     checks.unused.forEach((u) => { dupNames[u.name.toLowerCase()] = (dupNames[u.name.toLowerCase()] || 0) + 1; });
     const label = (u) => esc(u.name) + (dupNames[u.name.toLowerCase()] > 1 ? ` (${esc(u.file)})` : '');
@@ -522,23 +524,31 @@
         <span data-tip="Opens a warning window first. Deleting can't be undone."><button type="button" class="tdk-btn tdk-sm" data-act="delf" data-n="${esc(d.name)}">Delete…</button></span></div>`;
     $('tdk-apick').dataset.info = JSON.stringify(d);
   }
-  async function refreshChecks() {
-    try { checks = await get('a=checks'); } catch (e) { checks = null; }
+  // fresh: after an action, so the server works it out again instead of using its 10-minute copy
+  async function refreshChecks(fresh) {
+    try { checks = await get('a=checks' + (fresh ? '&fresh=1' : '')); } catch (e) { checks = { error: e.message }; }
     renderChecks();
     // a deleted container's heading may now offer Edit / Install (archived templates are only known from here)
     if (sel !== '*' && byKey()[sel.toLowerCase()]?.state === 'gone') renderTimeline();
   }
 
   // ---- loading ----
+  // Every request starts at once and each part is drawn as soon as its own answer arrives: the list
+  // and history first (fast), the container states and the backup strip when they're in.
   async function refresh() {
+    const pOv = get('a=overview').catch(() => null);
+    const pBk = get('a=backup').catch(() => null);
+    const pCk = refreshChecks();
+    const ovDone = pOv.then((o) => { ov = o; renderOverview(); if (list.length) renderList(); });
+    const bkDone = pBk.then((b) => { backup = b; renderBackup(); });
     try {
-      const [l, d, b, o] = await Promise.all([get('a=list'), get('a=days'), get('a=backup'), get('a=overview').catch(() => null)]);
-      list = l.containers; info = l; days = d.days; backup = b; ov = o;
-      renderHead(); renderList(); renderBackup(); renderOverview();
-      refreshChecks();   // reads every template and folder: drawn when ready, without holding up the page
+      const [l, d] = await Promise.all([get('a=list'), get('a=days')]);
+      list = l.containers; info = l; days = d.days;
+      renderHead(); renderList();
       await loadEvents(true);
       renderTimeline();
     } catch (e) { $('tdk-tlp').innerHTML = `<div class="tdk-empty">${esc(e.message)}</div>`; }
+    await Promise.all([ovDone, bkDone, pCk]);
   }
 
   // ---- clicks ----
@@ -591,7 +601,7 @@
         b.disabled = true;
         await post({ action: a, tpl: t });
         toast(a === 'archive' ? 'Archived. It\'s no longer in Add Container\'s list.' : 'Restored to Add Container\'s list.');
-        await refreshChecks(); await refresh();
+        await refreshChecks(true); await refresh();
         $('tdk-tc').classList.add('tdk-open');
         if ($('tdk-tsel')) { $('tdk-tsel').value = t; tpick(t); }
       }
@@ -606,8 +616,8 @@
         openWin(`<h4 id="tdk-wh" style="color:var(--tdk-bad)">Delete ${esc(u.name)} for good?</h4><p>Removes the archived template, its icon and its history from Template Deck. It can't be undone.</p>
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delforever" data-t="${esc(u.tpl)}">Delete for good</button></div>`);
       }
-      else if (b.dataset.do === 'delforever') { await post({ action: 'delforever', tpl: b.dataset.t }); closeWin(); toast('Deleted.'); await refreshChecks(); await refresh(); }
-      else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(); $('tdk-tc').classList.add('tdk-open'); }
+      else if (b.dataset.do === 'delforever') { await post({ action: 'delforever', tpl: b.dataset.t }); closeWin(); toast('Deleted.'); await refreshChecks(true); await refresh(); }
+      else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(true); $('tdk-tc').classList.add('tdk-open'); }
       else if (b.dataset.act === 'delf') {
         const d = JSON.parse($('tdk-apick').dataset.info || '{}');
         openWin(`<h4 id="tdk-wh" style="color:var(--tdk-bad)">Delete appdata/${esc(d.name)}?</h4>
@@ -620,7 +630,7 @@
       else if (b.dataset.do === 'delf') {
         win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
         try { await post({ action: 'delfolder', name: b.dataset.n }); closeWin(); toast('Deleted.'); } catch (err) { closeWin(); toast(err.message); }
-        await refreshChecks(); $('tdk-tc').classList.add('tdk-open');
+        await refreshChecks(true); $('tdk-tc').classList.add('tdk-open');
       }
       else if (b.dataset.act === 'logs') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, '.log'); else toast('Open the logs from unRAID\'s Docker page.'); }
       else if (b.dataset.act === 'console') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, b.dataset.sh || 'sh'); else toast('Open the console from unRAID\'s Docker page.'); }

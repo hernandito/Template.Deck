@@ -178,7 +178,19 @@ case 'overview':
   out(overview());
 
 case 'checks':
-  out(checks());
+  // kept for 10 minutes (in RAM), unless templates, appdata folders or containers changed since,
+  // or the page asks for a fresh one after an action
+  exec('docker ps -a --format "{{.Names}}" 2>/dev/null', $names);
+  $key = md5(implode(',', $names) . '|' . @filemtime(TD_TEMPLATES) . '|' . @filemtime(td_appdata()));
+  $cache = TD_RUN . '/checks.json';
+  if (empty($_GET['fresh']) && is_file($cache) && filemtime($cache) > time() - 600) {
+    $c = json_decode((string)@file_get_contents($cache), true);
+    if (($c['key'] ?? '') === $key) out($c['data']);
+  }
+  $data = checks();
+  if (!is_dir(TD_RUN)) @mkdir(TD_RUN, 0755, true);
+  @file_put_contents($cache, json_encode(['key' => $key, 'data' => $data]));
+  out($data);
 
 case 'folder':   // size and contents of one appdata folder (the Cleanup card, on demand)
   $name = (string)($_GET['name'] ?? '');
@@ -332,10 +344,11 @@ function cleanup_candidates() {
   $dirs = array_values(array_filter(scandir($base) ?: [], fn($d) => $d[0] !== '.' && is_dir("$base/$d") && !is_link("$base/$d")));
   $folderOf = fn($p) => preg_match('#^/mnt/[^/]+/appdata/([^/]+)#', (string)$p, $m) ? $m[1] : null;
   $used = ['template.deck' => true];
-  foreach (td_inspect() ?? [] as $name => $c) {
-    exec('docker inspect --format "{{range .Mounts}}{{.Source}}\n{{end}}" ' . escapeshellarg($name), $mounts);
+  // every container's mounted folders, in one docker call (one call per container took seconds)
+  exec('docker ps -aq 2>/dev/null', $ids);
+  if ($ids) {
+    exec('docker inspect --format "{{range .Mounts}}{{.Source}}\n{{end}}" ' . implode(' ', array_map('escapeshellarg', $ids)) . ' 2>/dev/null', $mounts);
     foreach ($mounts as $m) if ($f = $folderOf($m)) $used[$f] = true;
-    $mounts = [];
   }
   $stale = [];
   foreach (installed_templates() as $t => $x)

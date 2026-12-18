@@ -440,3 +440,10 @@
 #tdeck .tdk-ico.tdk-amber img, #tdeck .tdk-ico.tdk-amber .tdk-ltr { opacity: .45; }
 #tdeck .tdk-sw.tdk-sw-amber { background: var(--tdk-amber-soft); outline-width: 2px; }
 #tdeck .tdk-sw.tdk-sw-sick { box-shadow: none; outline: 2px solid var(--tdk-bad); outline-offset: 1.5px; }
+
+/* loading: parts arrive one by one and ease in instead of popping */
+@keyframes tdk-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+#tdeck .tdk-wait { color: var(--tdk-muted); font-style: italic; animation: tdk-pulse 1.4s ease-in-out infinite; }
+#tdeck .tdk-tcres { animation: tdk-fade .45s ease-out both; }
+#tdeck .tdk-bk:not([hidden]) { animation: tdk-in .4s cubic-bezier(.2, .7, .3, 1) both; }
+#tdeck .tdk-stats { animation: tdk-fade .35s ease-out both; }

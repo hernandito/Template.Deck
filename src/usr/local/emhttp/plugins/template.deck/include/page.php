@@ -40,8 +40,8 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
       </section>
       <section class="tdk-panel tdk-bk" id="tdk-bk" hidden></section>
       <section class="tdk-panel tdk-tlp" id="tdk-tlp" aria-live="polite"><div class="tdk-empty">Loading…</div></section>
-      <section class="tdk-panel tdk-tc" id="tdk-tc" hidden>
-        <button type="button" class="tdk-sum" id="tdk-tcbtn" aria-expanded="false" aria-controls="tdk-checks"><span class="tdk-tw" id="tdk-tcsum"><b class="tdk-tch">Template check</b></span><span class="tdk-chev" aria-hidden="true">▾</span></button>
+      <section class="tdk-panel tdk-tc" id="tdk-tc">
+        <button type="button" class="tdk-sum" id="tdk-tcbtn" aria-expanded="false" aria-controls="tdk-checks"><span class="tdk-tw" id="tdk-tcsum"><b class="tdk-tch">Template check</b><span class="tdk-wait">checking…</span></span><span class="tdk-chev" aria-hidden="true">▾</span></button>
         <div class="tdk-fold"><div><div class="tdk-checks" id="tdk-checks"></div></div></div>
       </section>
     </main>

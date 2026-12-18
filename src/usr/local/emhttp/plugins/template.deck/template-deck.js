@@ -245,7 +245,7 @@
     if (!groups.length) html = `<li><div class="tdk-empty">${all && evQ ? `No changes for an app matching “${esc(evQ)}”.` : 'Nothing recorded yet.'}</div></li>`;
 
     const head = all
-      ? `<div class="tdk-thead"><span class="tdk-av tdk-lg tdk-allic">${allSvg}</span><div class="tdk-grow"><h3>All changes</h3><div class="tdk-meta">Every template change, newest first · click a name to open its own history</div></div><input type="search" id="tdk-evq" class="tdk-evq" placeholder="Search changes…" aria-label="Search all changes by app name" autocomplete="off" value="${esc(evQ)}" data-tip="Finds every change of the apps whose name matches, including apps no longer in the lists."></div>`
+      ? `<div class="tdk-thead"><span class="tdk-av tdk-lg tdk-allic">${allSvg}</span><div class="tdk-grow"><h3>All changes</h3><div class="tdk-meta">Every template change, newest first · click a name to open its own history</div></div><span class="tdk-qwrap tdk-evqw"><input type="search" id="tdk-evq" class="tdk-evq" placeholder="Search changes…" aria-label="Search all changes by app name" autocomplete="off" value="${esc(evQ)}" data-tip="Finds every change of the apps whose name matches, including apps no longer in the lists."><button type="button" class="tdk-qx" aria-label="Clear the search" tabindex="-1">×</button></span></div>`
       : `<div class="tdk-thead">${av(c || sel, 'tdk-lg' + (c && c.state !== 'running' ? ' tdk-grey' : ''))}<div class="tdk-grow"><h3 class="tdk-c">${esc(c ? c.name : sel)}</h3><div class="tdk-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
           <div class="tdk-btns">${c && c.state !== 'gone' ? `<button type="button" class="tdk-btn tdk-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}${goneInstall(c)}</div></div>`;
     $('tdk-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="tdk-tline" id="tdk-tline">${html}</ol>`;
@@ -566,6 +566,13 @@
   }
 
   // ---- clicks ----
+  // the × inside a search box empties it (and updates what it searched), keeping the cursor there
+  root.addEventListener('click', (e) => {
+    const x = e.target.closest('.tdk-qx');
+    if (!x) return;
+    const i = x.parentElement.querySelector('input');
+    i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus();
+  });
   root.addEventListener('click', async (e) => {
     const t = e.target;
     if (t === shade || t.closest('[data-close]')) { closeWin(); return; }

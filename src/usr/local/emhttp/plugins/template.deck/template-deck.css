@@ -481,15 +481,31 @@ div.title:first-of-type { margin-bottom: 1px; }
 /* All changes: the search box at the right of its heading */
 #tdeck input.tdk-evq { flex: none; width: 220px; height: 32px; padding: 0 10px; margin: 0 0 0 auto; border: 1px solid var(--tdk-line); border-radius: 9px;
   background: var(--tdk-panel); color: var(--tdk-ink2); font: 13px var(--tdk-body); box-shadow: none; }
-#tdeck input.tdk-evq:focus { outline: 2px solid var(--tdk-blue); outline-offset: 1px; }
 
 /* View this version: three columns (name · container side · this server's side), the same widths in every section */
 #tdeck table.tdk-kv3 col.tdk-c1 { width: 30%; }
 #tdeck table.tdk-kv3 col.tdk-c2 { width: 27%; }
 #tdeck table.tdk-kv3 col.tdk-c3 { width: 43%; }
 #tdeck table.tdk-kv3 td:first-child { width: auto; }
-#tdeck table.tdk-kv3 tr.tdk-kvh th { font: 600 10.5px var(--tdk-body) !important; letter-spacing: .05em; text-transform: uppercase; color: var(--tdk-muted);
+#tdeck table.tdk-kv3 tr.tdk-kvh th { font: 600 10.5px var(--tdk-body) !important; letter-spacing: .05em; text-transform: uppercase; color: var(--tdk-blue);
   padding: 2px 6px 3px !important; border-bottom: 1px solid var(--tdk-line2); background: transparent !important; }
 #tdeck table.tdk-kv3 td:nth-child(2) code { color: var(--tdk-ink2); }
 #tdeck table.tdk-kv3 td { word-break: break-word; }
 #tdeck .tdk-win:has(table.tdk-kv3) { width: min(780px, 100%); }
+
+/* search boxes: a × inside to clear them (shown only when there is text); the browser's own is hidden */
+#tdeck .tdk-qwrap { position: relative; display: block; flex: none; }
+#tdeck .tdk-qwrap.tdk-evqw { width: 220px; margin-left: auto; }
+#tdeck .tdk-qwrap input { width: 100% !important; margin: 0 !important; padding-right: 30px !important; }
+#tdeck input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+#tdeck .tdk-qx { all: unset; box-sizing: border-box; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; font: 600 14px/1 var(--tdk-body); color: var(--tdk-muted); background: var(--tdk-line2); cursor: pointer; }
+#tdeck .tdk-qx:hover { background: var(--tdk-line); color: var(--tdk-ink); }
+#tdeck .tdk-qwrap input:placeholder-shown + .tdk-qx { display: none; }
+/* text boxes: one clean border that turns blue on focus, no second outline */
+#tdeck input[type=search]:focus, #tdeck input[type=text]:focus, #tdeck .tdk-search:focus, #tdeck input.tdk-evq:focus {
+  outline: none !important; box-shadow: none !important; border-color: var(--tdk-blue) !important; }
+
+/* "All changes" stays at the top of the side list while the containers scroll under it */
+#tdeck .tdk-list > .tdk-row.tdk-all { position: sticky; top: 0; z-index: 3; background: var(--tdk-panel); box-shadow: 0 6px 6px -6px rgb(0 0 0 / .18); }
+#tdeck .tdk-list > .tdk-row.tdk-all.tdk-sel { background: var(--tdk-sel); }

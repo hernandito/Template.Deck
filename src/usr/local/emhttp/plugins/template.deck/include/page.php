@@ -15,7 +15,7 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
         <img class="tdk-logo" src="<?autov('/plugins/template.deck/templatedeck-logo.png')?>" alt="" aria-hidden="true">
         <h1>Template Deck</h1>
       </header>
-      <input id="tdk-q" class="tdk-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off">
+      <span class="tdk-qwrap"><input id="tdk-q" class="tdk-search" type="search" placeholder="Search containers" aria-label="Search containers" autocomplete="off"><button type="button" class="tdk-qx" aria-label="Clear the search" tabindex="-1">×</button></span>
       <label class="tdk-hide"><input type="checkbox" id="tdk-hidedel" checked> Hide deleted</label>
       <div class="tdk-chips" role="group" aria-label="Show">
         <button type="button" class="tdk-chip tdk-on tdk-tl" data-f="all" data-tip="Every container (deleted ones too, when Hide deleted is off).">All</button>

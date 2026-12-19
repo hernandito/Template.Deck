@@ -323,7 +323,7 @@
 #tdeck .tdk-st-warn b { color: var(--tdk-warn); }
 #tdeck .tdk-st-bad b { color: var(--tdk-bad); }
 #tdeck .tdk-st-last b { font-size: 20px; }
-#tdeck .tdk-ov { padding: 12px 14px; }
+#tdeck .tdk-ov { padding: 10px 14px; }
 #tdeck #tdk-ovbtn { gap: 8px; }
 #tdeck #tdk-ovbtn .tdk-chev { margin-left: 0; }
 
@@ -385,7 +385,7 @@
 #tdeck .tdk-dh .tdk-dayacc > button { line-height: 1.2; }
 /* Appdata Backup: a second row of tiles under the status line */
 #tdeck .tdk-bkst { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
-#tdeck .tdk-bt { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 7px 14px; border: 1px solid var(--tdk-line2); border-radius: 9px; background: var(--tdk-soft); line-height: 1.15; min-width: 0; }
+#tdeck .tdk-bt { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 7px 14px; border: 1px solid var(--tdk-line); border-radius: 9px; background: var(--tdk-soft); line-height: 1.15; min-width: 0; }
 #tdeck .tdk-bt b { font: 700 16px var(--tdk-display); font-variant-numeric: tabular-nums; color: var(--tdk-ink2); white-space: nowrap; }
 #tdeck .tdk-bt span { font-size: 11.5px; color: var(--tdk-muted); white-space: nowrap; }
 #tdeck .tdk-bt.tdk-bkept { flex: 1 1 260px; }
@@ -644,12 +644,34 @@ div.title:first-of-type { margin-bottom: 1px; }
   #tdeck .tdk-bk .tdk-r { grid-column: 1 / -1; }
 }
 
-/* backup tiles: stacked again (number above its label) */
-#tdeck .tdk-bt { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; padding: 7px 14px; border: 1px solid #bebebe; border-radius: 9px; background: var(--tdk-soft); line-height: 1.15; min-width: 0; }
-#tdeck .tdk-bt b { font-size: 18px; }
-#tdeck.tdk-dark .tdk-bt { border-color: var(--tdk-line); }
-/* "Kept on …": its two lines sit on the same baselines as the other tiles' number and label */
-#tdeck .tdk-bt.tdk-bkept b.tdk-bkh { line-height: 20.7px; }
-#tdeck .tdk-bt.tdk-bkept span { font-size: 11.5px; line-height: 1.15; }
-#tdeck .tdk-bt.tdk-bkept b.tdk-bkh { position: relative; top: 3.4px; }
-#tdeck .tdk-bt.tdk-bkept span { position: relative; top: 0; }
+/* All changes tile: the plugin icon's orange, a white symbol, the symbol's ink centred in the tile
+   (measured: the glyph draws a little high and right of its text box, so it is moved by that much) */
+#tdeck .tdk-av.tdk-allic { background: #e95500; color: #fff; border: 0; }
+#tdeck .tdk-allch { transform: translate(-.02em, .147em); }
+#tdeck .tdk-av.tdk-lg .tdk-allch { transform: translate(0, .147em); }
+
+/* the date strip's surround */
+#tdeck .tdk-stripw { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 4px 0 0; border-top: 1px solid #d7d7d7; border-bottom: none; }
+#tdeck.tdk-dark .tdk-stripw { border-top-color: var(--tdk-line); }
+/* the timeline right under it (it scrolls on its own, so overflow stays) */
+#tdeck .tdk-tline { margin: 3px 0 0; }
+/* the All / Stopped / Deleted chips: light blue with a grey border; the chosen one a little darker */
+#tdeck .tdk-chip { color: #555 !important; background: #f1f8ff !important; border: 1px solid #b3b3b3 !important; }
+#tdeck .tdk-chip.tdk-on { background: #dbe9f8 !important; color: #1d1d1d !important; }
+#tdeck .tdk-chip:disabled { opacity: .5; }
+#tdeck.tdk-dark .tdk-chip { color: var(--tdk-ink2) !important; background: var(--tdk-soft) !important; border-color: var(--tdk-line) !important; }
+#tdeck.tdk-dark .tdk-chip.tdk-on { background: var(--tdk-sel) !important; color: var(--tdk-ink) !important; }
+
+/* grey pills: white background */
+#tdeck .tdk-p-gray { background: #fff; color: var(--tdk-muted); border-color: var(--tdk-line); }
+#tdeck.tdk-dark .tdk-p-gray { background: var(--tdk-soft); }
+/* date squares: light blue */
+#tdeck .tdk-day { background: #f1f8ff !important; color: #555 !important; }
+#tdeck.tdk-dark .tdk-day { background: var(--tdk-soft) !important; color: var(--tdk-ink2) !important; }
+/* "Kept on …" chip: an invisible 14px placeholder puts its text on the same baseline as the other chips (whose number is 14px) */
+#tdeck .tdk-bt.tdk-bkept::before { content: "\200b"; font: 700 14px var(--tdk-display); width: 0; overflow: hidden; }
+#tdeck .tdk-bt.tdk-bkept::before { margin-right: -6px; }
+
+/* section labels: APPDATA BACKUP 12.5px; one-line summaries (Template check) 12.5px */
+#tdeck .tdk-bk .tdk-lbl { font: 700 12.5px var(--tdk-body); letter-spacing: .06em; color: var(--tdk-ink2); text-transform: uppercase; white-space: nowrap; }
+#tdeck .tdk-tw { font: 500 12.5px var(--tdk-body); color: var(--tdk-muted); }

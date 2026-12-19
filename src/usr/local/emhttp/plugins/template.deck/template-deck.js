@@ -251,6 +251,7 @@
       : `<div class="tdk-thead">${av(c || sel, 'tdk-lg' + (c && c.state !== 'running' ? ' tdk-grey' : ''))}<div class="tdk-grow"><h3 class="tdk-c">${esc(c ? c.name : sel)}</h3><div class="tdk-meta">${state(c)}${c && c.image ? `<code>${esc(c.image)}</code>` : ''}</div></div>
           <div class="tdk-btns">${c && c.state !== 'gone' ? `<button type="button" class="tdk-btn tdk-tr" data-act="pop" data-c="${esc(c.name)}" data-tip="Start, stop, WebUI, logs, console and edit for this container.">Actions</button>` : ''}${goneInstall(c)}</div></div>`;
     $('tdk-tlp').innerHTML = head + (all ? strip() : '') + `<ol class="tdk-tline${all ? '' : ' tdk-one'}" id="tdk-tline">${html}</ol>`;
+    setupStrip();
   }
   // a deleted container whose template is still there (or archived here): install it again
   const unusedOf = (tpl) => checks && checks.unused ? checks.unused.find((x) => x.tpl.toLowerCase() === String(tpl).toLowerCase()) : null;
@@ -268,6 +269,25 @@
     : c.template ? '<span class="tdk-pill tdk-p-warn">no container · template only</span>' : '<span class="tdk-pill tdk-p-bad">deleted</span>';
 
   // the date strip: days with changes, newest first, one year at a time
+  // The date strip scrolls sideways without a scrollbar: ‹ › appear at an end only when there is more
+  // that way (newest days are on the left), the edges fade, and the mouse wheel scrolls it sideways.
+  function setupStrip() {
+    const s = $('tdk-strip');
+    if (!s) return;
+    const v = s.parentElement;
+    const upd = () => {
+      v.classList.toggle('tdk-canl', s.scrollLeft > 2);
+      v.classList.toggle('tdk-canr', s.scrollLeft < s.scrollWidth - s.clientWidth - 2);
+    };
+    s.addEventListener('scroll', upd, { passive: true });
+    s.addEventListener('wheel', (e) => {
+      if (s.scrollWidth <= s.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault(); s.scrollBy({ left: e.deltaY, behavior: 'auto' });
+    }, { passive: false });
+    upd();
+  }
+  const stripStep = (dir) => { const s = $('tdk-strip'); if (s) s.scrollBy({ left: dir * Math.max(120, s.clientWidth * 0.75), behavior: 'smooth' }); };
+  addEventListener('resize', () => { const s = $('tdk-strip'); if (s) s.dispatchEvent(new Event('scroll')); });
   function strip() {
     const ds = days.filter((d) => d.n > 0 || d.first > 0);
     if (!ds.length) return '';
@@ -281,7 +301,7 @@
       const tip = `${dayLabel(d.day)} · ${d.names.length ? d.names.join(', ') : ''}${d.first ? (d.names.length ? ' · ' : '') + 'history starts (' + plural(d.first, 'template') + ')' : ''}`;
       h += `<button type="button" class="tdk-day tdk-tb" data-day="${d.day}" data-tip="${esc(tip)}">${Number(d.day.slice(8))}${d.n > 1 ? `<sup>${d.n}</sup>` : ''}</button>`;
     });
-    return `<div class="tdk-stripw">${years.length > 1 ? `<select class="tdk-year" id="tdk-year" aria-label="Year">${years.map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select>` : ''}<div class="tdk-strip" aria-label="Days with changes">${h}</div></div>`;
+    return `<div class="tdk-stripw">${years.length > 1 ? `<select class="tdk-year" id="tdk-year" aria-label="Year">${years.map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select>` : ''}<div class="tdk-stripv"><button type="button" class="tdk-sarr tdk-sl" data-act="stripl" aria-label="Newer days" tabindex="-1">‹</button><div class="tdk-strip" id="tdk-strip" aria-label="Days with changes">${h}</div><button type="button" class="tdk-sarr tdk-sr" data-act="stripr" aria-label="Older days" tabindex="-1">›</button></div></div>`;
   }
 
   async function loadEvents(reset) {
@@ -660,6 +680,7 @@
         } catch (err) { closeWin(); toast(err.message); }
         await refreshChecks(true); await refresh();
       }
+      else if (b.dataset.act === 'stripl' || b.dataset.act === 'stripr') stripStep(b.dataset.act === 'stripl' ? -1 : 1);
       else if (b.dataset.act === 'opts') {
         const s = await get('a=settings');
         const keep = [['0', 'Forever'], ['1', '1 year'], ['2', '2 years'], ['5', '5 years']].map(([v, t]) => `<option value="${v}"${s.keep === v ? ' selected' : ''}>${t}</option>`).join('');

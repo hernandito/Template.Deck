@@ -589,3 +589,20 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-progress { display: flex; align-items: center; gap: 10px; }
 #tdeck .tdk-spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--tdk-line2); border-top-color: var(--tdk-blue); animation: tdk-spin .8s linear infinite; }
 #tdeck .tdk-it .tdk-btns { flex: none; gap: 6px; }
+
+/* the date strip: no scrollbar; ‹ › at an end only when there is more that way, with a soft fade */
+#tdeck .tdk-stripv { position: relative; flex: 1; min-width: 0; display: flex; }
+#tdeck .tdk-strip { flex: 1; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: auto; }
+#tdeck .tdk-strip::-webkit-scrollbar { display: none; }
+#tdeck .tdk-stripv::before, #tdeck .tdk-stripv::after { content: ""; position: absolute; top: 0; bottom: 0; width: 44px; pointer-events: none; opacity: 0; transition: opacity .2s ease; z-index: 1; }
+#tdeck .tdk-stripv::before { left: 0; background: linear-gradient(to right, var(--tdk-panel) 35%, transparent); }
+#tdeck .tdk-stripv::after { right: 0; background: linear-gradient(to left, var(--tdk-panel) 35%, transparent); }
+#tdeck .tdk-stripv.tdk-canl::before, #tdeck .tdk-stripv.tdk-canr::after { opacity: 1; }
+#tdeck .tdk-sarr { all: unset; box-sizing: border-box; position: absolute; top: 50%; transform: translateY(-40%); z-index: 2; width: 26px; height: 26px; border-radius: 50%;
+  display: grid !important; place-items: center; cursor: pointer; font: 700 17px/1 var(--tdk-body) !important; color: var(--tdk-ink2) !important;
+  background: var(--tdk-panel) !important; border: 1px solid var(--tdk-line) !important; box-shadow: 0 1px 4px rgb(0 0 0 / .12) !important; padding: 0 0 2px !important; margin: 0 !important; min-width: 0 !important;
+  opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+#tdeck .tdk-sarr:hover { background: var(--tdk-hover) !important; color: var(--tdk-ink) !important; }
+#tdeck .tdk-sl { left: 0; }
+#tdeck .tdk-sr { right: 0; }
+#tdeck .tdk-stripv.tdk-canl .tdk-sl, #tdeck .tdk-stripv.tdk-canr .tdk-sr { opacity: 1; visibility: visible; transition: opacity .2s ease, visibility 0s; }

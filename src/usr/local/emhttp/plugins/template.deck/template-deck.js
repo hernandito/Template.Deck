@@ -280,6 +280,11 @@
       v.classList.toggle('tdk-canr', s.scrollLeft < s.scrollWidth - s.clientWidth - 2);
     };
     s.addEventListener('scroll', upd, { passive: true });
+    // a day only partly in view is faded out, so no square shows cut off at an end
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('tdk-part', e.intersectionRatio < 0.98)), { root: s, threshold: [0, 0.98, 1] });
+      s.querySelectorAll('.tdk-day, .tdk-m').forEach((el) => io.observe(el));
+    }
     s.addEventListener('wheel', (e) => {
       if (s.scrollWidth <= s.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       e.preventDefault(); s.scrollBy({ left: e.deltaY, behavior: 'auto' });

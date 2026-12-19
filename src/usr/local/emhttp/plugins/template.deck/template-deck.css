@@ -618,3 +618,11 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-stripv.tdk-canl .tdk-sl:hover, #tdeck .tdk-stripv.tdk-canr .tdk-sr:hover { color: var(--tdk-ink) !important; background: var(--tdk-hover) !important; }
 /* month labels in the strip: red */
 #tdeck .tdk-strip .tdk-m { color: var(--tdk-bad); }
+/* the strip snaps to whole days; a day only partly in view fades out instead of showing cut off */
+#tdeck .tdk-strip { scroll-snap-type: x proximity; scroll-padding-left: 2px; }
+#tdeck .tdk-strip > .tdk-day, #tdeck .tdk-strip > .tdk-m { scroll-snap-align: start; transition: opacity .2s ease; }
+#tdeck .tdk-strip > .tdk-part { opacity: 0; pointer-events: none; }
+/* backup squares: this green for the good nights (the --tdk-ok variable itself is unchanged) */
+#tdeck .tdk-sq i { background: #11ad4b; }
+#tdeck .tdk-sq i.tdk-f { background: var(--tdk-bad); }
+#tdeck .tdk-sq i.tdk-n { background: var(--tdk-track); }

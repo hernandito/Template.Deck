@@ -30,6 +30,7 @@
 <CHANGES>
 ###2026.12.19a
 - The date strip has no scrollbar any more: arrows at its ends (shown only when there are more days that way) and the mouse wheel move it sideways.
+- A more compact Appdata Backup strip: its details are one slim line of chips, and the top line stays on one line on tablets.
 ###2026.12.19
 - New: a Template Deck button on the Docker page, after Add Container (it can be turned off in Options).
 - New: Options (the gear beside the title): keep history forever (the default) or 1, 2 or 5 years; show or hide the Appdata Backup strip; the Docker page button.

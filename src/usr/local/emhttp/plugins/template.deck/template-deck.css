@@ -606,3 +606,15 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-sl { left: 0; }
 #tdeck .tdk-sr { right: 0; }
 #tdeck .tdk-stripv.tdk-canl .tdk-sl, #tdeck .tdk-stripv.tdk-canr .tdk-sr { opacity: 1; visibility: visible; transition: opacity .2s ease, visibility 0s; }
+
+/* date strip arrows: plain chevrons in their own slots at each end (never over the days); faint when
+   there is nothing more that way; no fades */
+#tdeck .tdk-stripv { gap: 2px; align-items: center; }
+#tdeck .tdk-stripv::before, #tdeck .tdk-stripv::after { display: none; }
+#tdeck .tdk-sarr { position: static; transform: none; flex: none; width: 18px; height: 28px; border-radius: 6px; opacity: .2; visibility: visible;
+  border: 0 !important; background: none !important; box-shadow: none !important; font: 600 20px/1 var(--tdk-body) !important; color: var(--tdk-muted) !important;
+  padding: 0 0 3px !important; cursor: default; transition: opacity .2s ease; }
+#tdeck .tdk-stripv.tdk-canl .tdk-sl, #tdeck .tdk-stripv.tdk-canr .tdk-sr { opacity: 1; cursor: pointer; transition: opacity .2s ease; }
+#tdeck .tdk-stripv.tdk-canl .tdk-sl:hover, #tdeck .tdk-stripv.tdk-canr .tdk-sr:hover { color: var(--tdk-ink) !important; background: var(--tdk-hover) !important; }
+/* month labels in the strip: red */
+#tdeck .tdk-strip .tdk-m { color: var(--tdk-bad); }

@@ -2,11 +2,11 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.19a">
+<!ENTITY version   "2026.12.19b">
 <!ENTITY md5       "be32ac53d31fddf3cf73b2678383dac3">
 <!ENTITY sha256    "1a23c2c7549a2985e9a9579e96bc29281cf1365ddfc5640ca7b920141615b8e3">
 <!ENTITY github    "hernandito/Template.Deck">
-<!ENTITY support   "https://github.com/hernandito/Template.Deck/issues">
+<!ENTITY support   "https://forums.unraid.net/topic/201666-plugin-template-deck-every-change-to-your-docker-templates-kept/">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY packageURL "https://github.com/&github;/releases/download/&version;/&name;-&version;.txz">
 <!ENTITY flash     "/boot/config/plugins/&name;">
@@ -28,6 +28,8 @@
         support="&support;">
 
 <CHANGES>
+###2026.12.19b
+- Support now points to the Template Deck thread on the unRAID forums.
 ###2026.12.19a
 - The date strip has no scrollbar any more: arrows at its ends (shown only when there are more days that way) and the mouse wheel move it sideways.
 - A more compact Appdata Backup strip: its details are one slim line of chips, and the top line stays on one line on tablets.

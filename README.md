@@ -117,4 +117,5 @@ Template Deck is released under the MIT licence (see [LICENSE](LICENSE)).
 
 ## Support
 
-- **Bug reports, questions and requests:** [GitHub issues](https://github.com/hernandito/Template.Deck/issues).
+- **Questions and help:** the [Template Deck support thread](https://forums.unraid.net/topic/201666-plugin-template-deck-every-change-to-your-docker-templates-kept/) on the unRAID forums.
+- **Bug reports and requests:** [GitHub issues](https://github.com/hernandito/Template.Deck/issues).

@@ -662,14 +662,20 @@
       }
       else if (b.dataset.act === 'opts') {
         const s = await get('a=settings');
+        const keep = [['0', 'Forever'], ['1', '1 year'], ['2', '2 years'], ['5', '5 years']].map(([v, t]) => `<option value="${v}"${s.keep === v ? ' selected' : ''}>${t}</option>`).join('');
         openWin(`<h4 id="tdk-wh">Options</h4>
+          <div class="tdk-opt"><span><b>Keep history for</b><small>Older changes are removed once a day. Each template's newest version always stays, so new changes can still be compared with it.</small></span><select class="tdk-dd" id="tdk-optkeep" aria-label="Keep history for">${keep}</select></div>
+          <label class="tdk-opt"><input type="checkbox" id="tdk-optbk"${s.backupstrip === 'yes' ? ' checked' : ''}><span><b>Appdata Backup strip</b><small>How last night's Appdata Backup went, above the history. Shown only when the Appdata Backup plugin is installed.</small></span></label>
           <label class="tdk-opt"><input type="checkbox" id="tdk-optdb"${s.dockerbutton === 'yes' ? ' checked' : ''}><span><b>Template Deck button on the Docker page</b><small>Adds a Template Deck button after Add Container, at the bottom of unRAID's Docker page. Nothing else on that page is changed.</small></span></label>
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-go" data-do="saveopts">Save</button></div>`);
       }
       else if (b.dataset.do === 'saveopts') {
         b.disabled = true;
-        try { await post({ action: 'settings', dockerbutton: $('tdk-optdb').checked ? 'yes' : 'no' }); closeWin(); toast('Saved. The Docker page shows it the next time it opens.'); }
-        catch (err) { b.disabled = false; toast(err.message); }
+        try {
+          await post({ action: 'settings', keep: $('tdk-optkeep').value, backupstrip: $('tdk-optbk').checked ? 'yes' : 'no', dockerbutton: $('tdk-optdb').checked ? 'yes' : 'no' });
+          closeWin(); toast('Saved.');
+          backup = await get('a=backup').catch(() => null); renderBackup();
+        } catch (err) { b.disabled = false; toast(err.message); }
       }
       else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(true); $('tdk-tc').classList.add('tdk-open'); }
       else if (b.dataset.act === 'delf') {

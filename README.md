@@ -85,6 +85,12 @@ Collapsed under the history until you open it:
 ### Removed apps stay out of the way
 Deleting a template (in Template check, or from a removed container's history) takes the app out of every list in Template Deck. Its history stays in All changes, with the deletion logged, and search finds it there. An app whose template is already gone can be taken out of the lists the same way (**Remove from list**). Installing the app again brings it back.
 
+### Options
+The gear beside the title opens **Options**:
+- **Keep history for**: forever (the default), or 1, 2 or 5 years. Older changes are removed once a day; each template's newest version always stays.
+- **Appdata Backup strip**: show or hide it.
+- **Template Deck button on the Docker page**: a button after Add Container on unRAID's Docker page that opens Template Deck (on by default). Nothing else on that page is changed.
+
 ### Light and careful
 - A small check every 5 minutes, and a watcher on the templates folder. Nothing heavy runs at night, and nothing is loaded from the internet to draw the page.
 - The history is one SQLite file in `appdata/template.deck`. A template is a few KB and is only stored when something that matters changes, so years of history take a few megabytes.

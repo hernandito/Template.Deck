@@ -396,7 +396,7 @@ function cleanup_candidates() {
 
 // --- Appdata Backup, summarised ---------------------------------------------------------------
 function backup_summary() {
-  if (!td_ab_installed()) return ['installed' => false];
+  if (!td_ab_installed() || td_settings()['backupstrip'] === 'no') return ['installed' => false];   // not used, or hidden in Options
   $cfg = json_decode(@file_get_contents(TD_AB_CONFIG), true) ?: [];
   $status = json_decode(@file_get_contents(TD_AB_STATUS), true) ?: [];
   $dest = rtrim($cfg['destination'] ?? '', '/');
@@ -462,9 +462,10 @@ function post_action($action) {
   if ($action === 'check') { exec("php $capture --scan 2>&1"); out(['ok' => true]); }
   if ($action === 'settings') {
     $s = td_settings();
-    if (isset($_POST['dockerbutton'])) $s['dockerbutton'] = $_POST['dockerbutton'] === 'yes' ? 'yes' : 'no';
+    foreach (array_keys(TD_SETTING_VALUES) as $k) if (isset($_POST[$k])) $s[$k] = (string)$_POST[$k];   // unknown values fall back to the default
     if (!td_save_settings($s)) out(['error' => 'Could not save the settings to the flash drive.'], 500);
-    out(['ok' => true] + $s);
+    td_set_meta('pruned', '');   // a new "Keep history for" applies at the next check
+    out(['ok' => true] + td_settings($s));
   }
   if ($action === 'restore' || $action === 'undo') {
     if ($action === 'undo') {

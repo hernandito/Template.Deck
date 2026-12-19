@@ -577,3 +577,9 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-opt input { margin: 3px 0 0; flex: none; }
 #tdeck .tdk-opt span { display: flex; flex-direction: column; gap: 3px; }
 #tdeck .tdk-opt small { font-size: 12.5px; color: var(--tdk-muted); }
+/* the gear's hover wins over unRAID's button hover (which turns the text white) */
+#tdeck .tdk-gear:hover, #tdeck .tdk-gear:focus { color: var(--tdk-ink) !important; background: var(--tdk-hover) !important; border: 0 !important; box-shadow: none !important; }
+/* an option with a menu: the text on the left, the menu on the right */
+#tdeck div.tdk-opt { cursor: default; align-items: center; }
+#tdeck div.tdk-opt > span { flex: 1; }
+#tdeck div.tdk-opt select.tdk-dd { flex: none; max-width: none; margin-left: 12px; }

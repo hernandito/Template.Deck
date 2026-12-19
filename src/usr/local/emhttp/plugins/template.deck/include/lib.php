@@ -29,16 +29,22 @@ function td_ab_installed() { return file_exists(TD_AB_PLG) && is_file(TD_AB_CONF
 // Template Deck's own options, in the plugin's folder on the flash drive (read on every page by the
 // Docker page button, so a small file rather than the database). Only known keys and values are kept.
 const TD_SETTINGS = '/boot/config/plugins/template.deck/settings.cfg';
-function td_settings() {
-  $s = @parse_ini_file(TD_SETTINGS) ?: [];
-  return ['dockerbutton' => ($s['dockerbutton'] ?? 'yes') === 'no' ? 'no' : 'yes'];
+//   dockerbutton  yes|no   a Template Deck button on the Docker page
+//   backupstrip   yes|no   the Appdata Backup strip on Template Deck's page
+//   keep          0|1|2|5  years of history to keep (0 = forever)
+const TD_SETTING_VALUES = ['dockerbutton' => ['yes', 'no'], 'backupstrip' => ['yes', 'no'], 'keep' => ['0', '1', '2', '5']];
+function td_settings(array $s = null) {
+  $s ??= @parse_ini_file(TD_SETTINGS) ?: [];
+  $out = [];
+  foreach (TD_SETTING_VALUES as $k => $ok) $out[$k] = in_array((string)($s[$k] ?? ''), $ok, true) ? (string)$s[$k] : $ok[0];
+  return $out;
 }
 function td_save_settings(array $s) {
   $dir = dirname(TD_SETTINGS);
   if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return false;
   if (is_link(TD_SETTINGS)) return false;
   $text = '';
-  foreach (td_settings() as $k => $v) $text .= $k . '="' . (($s[$k] ?? $v) === 'no' ? 'no' : 'yes') . "\"\n";
+  foreach (td_settings($s) as $k => $v) $text .= "$k=\"$v\"\n";
   $tmp = "$dir/.settings-" . bin2hex(random_bytes(6)) . '.tmp';
   $h = @fopen($tmp, 'xb');
   if (!$h) return false;

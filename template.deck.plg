@@ -37,6 +37,7 @@
 - Appdata Backup at a glance (if you use it): how last night went, the last good backup, the sets kept on the backup drive, and the reason in plain words when a night failed.
 - Template check: ports used twice, folders that don't exist, templates with no container (archive, install again, delete) and appdata folders no app uses (with a careful delete).
 - Deleting a template takes the app out of every list; its history stays in All changes, where search finds it.
+- Options: keep history forever (the default) or 1, 2 or 5 years; show or hide the Appdata Backup strip; a Template Deck button on the Docker page, after Add Container (on by default).
 </CHANGES>
 
 <!-- Old versions left on the flash drive. -->

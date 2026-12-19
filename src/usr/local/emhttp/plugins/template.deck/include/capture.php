@@ -90,8 +90,36 @@ function td_scan() {
     return;
   }
   td_backfill_days();
+  td_prune($now);
   try { td_icon_urls($now); } catch (Throwable $e) { td_log('icon download failed: ' . $e->getMessage()); }
   try { td_health($now); } catch (Throwable $e) { td_log('health check failed: ' . $e->getMessage()); }
+}
+
+// "Keep history for" (Options): once a day, when it isn't "forever", what is older than that many years
+// goes: changes, day records and backup nights. Each template's newest version always stays, however
+// old, so every template keeps a base that new changes are compared with.
+function td_prune($now) {
+  $years = (int)td_settings()['keep'];
+  if (!$years || td_meta('pruned') === date('Y-m-d', $now)) return;
+  $cut = (int)strtotime("-$years years", $now);
+  $cutDay = date('Y-m-d', $cut);
+  $db = td_db();
+  $db->exec('BEGIN IMMEDIATE');
+  try {
+    $db->exec("DELETE FROM versions WHERE ts < $cut AND id NOT IN (
+      SELECT (SELECT v2.id FROM versions v2 WHERE v2.tpl = t.tpl ORDER BY v2.ts DESC, v2.id DESC LIMIT 1) FROM (SELECT DISTINCT tpl FROM versions) t)");
+    $gone = $db->changes();
+    $db->exec("DELETE FROM events WHERE ts < $cut");
+    $gone += $db->changes();
+    $db->exec('DELETE FROM days WHERE day < ' . td_q($cutDay));
+    $db->exec('DELETE FROM ab WHERE day < ' . td_q($cutDay));
+    td_set_meta('pruned', date('Y-m-d', $now));
+    $db->exec('COMMIT');
+    if ($gone) td_log("history older than $years year" . ($years > 1 ? 's' : '') . " removed ($gone entries)");
+  } catch (Throwable $e) {
+    $db->exec('ROLLBACK');
+    td_log('removing old history failed: ' . $e->getMessage());
+  }
 }
 
 // For "running, but not working": each container's restart count over the last hour, and whether its

@@ -626,3 +626,20 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck .tdk-sq i { background: #11ad4b; }
 #tdeck .tdk-sq i.tdk-f { background: var(--tdk-bad); }
 #tdeck .tdk-sq i.tdk-n { background: var(--tdk-track); }
+
+/* Appdata Backup, compact: the tiles are slim one-line chips (number and label side by side) */
+#tdeck .tdk-bk { padding: 8px 12px 10px; row-gap: 8px; }
+#tdeck .tdk-bkst { gap: 6px; padding-top: 0; }
+#tdeck .tdk-bt { flex-direction: row; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: 8px; }
+#tdeck .tdk-bt b { font-size: 14px; }
+#tdeck .tdk-bt.tdk-bkept { flex: 0 1 auto; }
+#tdeck .tdk-bt b.tdk-bkh { font-size: 10.5px; border-bottom: 0; padding-bottom: 0; }
+#tdeck .tdk-bt.tdk-bkept span { font-size: 12px; white-space: nowrap; }
+/* tablets: the strip's top line stays one line (label, status, squares, Details); only phones stack it */
+@media (max-width: 900px) and (min-width: 601px) {
+  #tdeck .tdk-bk { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+@media (max-width: 600px) {
+  #tdeck .tdk-bk { grid-template-columns: auto minmax(0, 1fr); }
+  #tdeck .tdk-bk .tdk-r { grid-column: 1 / -1; }
+}

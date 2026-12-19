@@ -143,12 +143,12 @@
     const days = b.sets.map((s) => s.day).sort();
     let tiles = '';
     if (b.good) {
-      tiles += tile(esc(dayLabel(b.good.day)), 'last good backup');
+      tiles += tile(esc(dayLabel(b.good.day)), 'last good');
       if (r && r.secs != null) tiles += tile(esc(dur(r.secs)), `${esc(r.from)} ${ARR} ${esc(r.to)}`);
       if (b.good.size) tiles += tile(size(b.good.size), `${r ? r.apps : b.apps} apps${r && r.flash ? ' + flash' : ''}`);
       if (r) tiles += tile(r.skipped.length, r.skipped.length === 1 ? 'app skipped' : 'apps skipped', r.skipped.length ? 'Nothing to back up: ' + r.skipped.join(', ') + '.' : 'Every app was backed up.');
     }
-    if (b.mounted && b.sets.length) tiles += `<div class="tdk-bt tdk-bkept"><b class="tdk-bkh">Kept on ${esc(drive)}</b><span>${plural(b.sets.length, 'set')}, ${esc(dayLabel(days[0]))} ${ARR} ${esc(dayLabel(days[days.length - 1]))} · ${size(b.keptBytes)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</span><span class="tdk-bkn">Keeps at least ${b.keepMin} sets; deletes sets older than ${b.olderThan} days.</span></div>`;
+    if (b.mounted && b.sets.length) tiles += `<div class="tdk-bt tdk-bkept" data-tip="${esc(`${plural(b.sets.length, 'set')} from ${dayLabel(days[0])} to ${dayLabel(days[days.length - 1])}. Appdata Backup keeps at least ${b.keepMin} sets and deletes sets older than ${b.olderThan} days.`)}"><b class="tdk-bkh">Kept on ${esc(drive)}</b><span>${plural(b.sets.length, 'set')} · ${size(b.keptBytes)}${b.free != null ? ' · ' + size(b.free) + ' free' : ''}</span></div>`;
     bk.innerHTML = `<span class="tdk-lbl">Appdata backup</span><span class="tdk-line">${line}</span>
       <span class="tdk-r"><span class="tdk-sq" aria-label="The backup sets kept, one square per night">${sq}</span>
       <button type="button" class="tdk-btn tdk-sm tdk-tr tdk-tb" data-act="bkdetails" data-tip="The full summary: biggest apps, the sets kept on the backup drive, and last night's log.">Details</button></span>

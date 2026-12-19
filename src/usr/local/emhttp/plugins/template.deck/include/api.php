@@ -195,7 +195,7 @@ case 'checks':
   $cache = TD_RUN . '/checks.json';
   if (empty($_GET['fresh']) && is_file($cache) && filemtime($cache) > time() - 600) {
     $c = json_decode((string)@file_get_contents($cache), true);
-    if (($c['key'] ?? '') === $key) out($c['data']);
+    if (($c['key'] ?? '') === $key) { $c['data']['missing'] = missing_folders(); out($c['data']); }
   }
   $data = checks();
   if (!is_dir(TD_RUN)) @mkdir(TD_RUN, 0755, true);
@@ -310,13 +310,7 @@ function checks() {
   $dupes = [];
   foreach ($ports as $p => $who) if (count($who) > 1) $dupes[] = ['port' => $p, 'containers' => array_keys($who)];
   // 2. a folder that doesn't exist
-  $missing = [];
-  foreach ($tpls as $t => $x) {
-    if (!$x['container']) continue;
-    foreach ($x['norm']['config'] as $c)
-      if ($c['type'] === 'Path' && str_starts_with($c['value'], '/mnt/') && !file_exists($c['value']))
-        $missing[] = ['container' => $x['container'], 'path' => $c['value'], 'target' => $c['target'], 'edit' => edit_url($x['file'])];
-  }
+  $missing = missing_folders($tpls);
   // 3. templates with no container, and the archived ones
   $unused = [];
   foreach ($tpls as $t => $x) if (!$x['container']) $unused[] = template_card($t, $x['norm'], false);
@@ -329,6 +323,19 @@ function checks() {
   $folders = [];
   foreach (cleanup_candidates() as $name => $c) $folders[] = ['name' => $name] + $c;
   return ['ports' => $dupes, 'missing' => $missing, 'unused' => $unused, 'folders' => $folders];
+}
+// The folders a container maps that don't exist. Cheap, so always checked fresh (folders can vanish at
+// any time, the mover removes empty ones), even when the rest of Template check comes from its 10-minute copy.
+function missing_folders($tpls = null) {
+  $tpls ??= installed_templates();
+  $missing = [];
+  foreach ($tpls as $t => $x) {
+    if (!$x['container']) continue;
+    foreach ($x['norm']['config'] as $c)
+      if ($c['type'] === 'Path' && str_starts_with($c['value'], '/mnt/') && !file_exists($c['value']))
+        $missing[] = ['container' => $x['container'], 'path' => $c['value'], 'target' => $c['target'], 'edit' => edit_url($x['file'])];
+  }
+  return $missing;
 }
 function template_card($tpl, $n, $archived, $ts = null) {
   $last = td_db()->querySingle('SELECT max(day) FROM days WHERE lower(tpl) = lower(' . td_q($n['name'] ?: $tpl) . ')');

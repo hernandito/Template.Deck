@@ -73,7 +73,7 @@ If you use the Appdata Backup plugin, a strip above the history shows how last n
 
 ### Template check
 Collapsed under the history until you open it:
-- **Problems in your templates** (shown only when there are any): a host port used by two containers (unRAID doesn't warn about this), and folders a container maps that don't exist.
+- **Problems in your templates** (shown only when there are any): a host port used by two containers (unRAID doesn't warn about this), and folders a container maps that don't exist (**Restart** recreates a missing folder: Docker creates it, empty, as the container starts).
 - **Templates with no container**: pick one to see what it was, when it last ran and whether its folder is still there. **Archive** takes it out of Add Container's list (Template Deck keeps it, with its icon), **Restore** puts it back, **Reinstall** opens unRAID's Add Container page with it filled in, and **Delete template** deletes it for good.
 - **Cleanup Appdata**: folders in appdata that no container, plugin or script points at. Folders that a plugin or User Script uses, git repositories, and folders you marked keep (here or in Appdata Cleanup Plus) are never listed. Deleting asks first, shows what is inside, refuses while something still uses the folder, and can't be undone.
 

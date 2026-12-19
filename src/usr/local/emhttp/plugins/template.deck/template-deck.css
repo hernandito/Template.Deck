@@ -583,3 +583,9 @@ div.title:first-of-type { margin-bottom: 1px; }
 #tdeck div.tdk-opt { cursor: default; align-items: center; }
 #tdeck div.tdk-opt > span { flex: 1; }
 #tdeck div.tdk-opt select.tdk-dd { flex: none; max-width: none; margin-left: 12px; }
+
+/* a small spinner for "working…" windows */
+@keyframes tdk-spin { to { transform: rotate(360deg); } }
+#tdeck .tdk-progress { display: flex; align-items: center; gap: 10px; }
+#tdeck .tdk-spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--tdk-line2); border-top-color: var(--tdk-blue); animation: tdk-spin .8s linear infinite; }
+#tdeck .tdk-it .tdk-btns { flex: none; gap: 6px; }

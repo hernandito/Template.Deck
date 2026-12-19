@@ -499,7 +499,7 @@
         <div><div class="tdk-sub2" style="color:var(--tdk-warn)">Port used twice</div><p>Only one of the two can run at a time. unRAID doesn't warn about this when you add a container.</p>
           ${checks.ports.length ? checks.ports.map((p) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(p.containers.join(' ↔ '))}</span><small>host port ${esc(p.port)} in each</small></span><span data-tip="Opens unRAID's edit page for ${esc(p.containers[1])} so you can change its port." class="tdk-tr"><button type="button" class="tdk-btn tdk-sm" data-act="editctr" data-c="${esc(p.containers[1])}">Edit</button></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every container has its own ports.</span></div>'}</div>
         <div><div class="tdk-sub2" style="color:var(--tdk-bad)">Folder that doesn't exist</div><p>Docker would create it empty at start, so the app looks like it lost its data, or writes to the wrong place.</p>
-          ${checks.missing.length ? checks.missing.map((m) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(m.container)}</span><small>${esc(m.path)} ${ARR} ${esc(m.target)}</small></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="tdk-tr"><a class="tdk-btn tdk-sm" href="${esc(m.edit)}">Edit</a></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every folder your containers use exists.</span></div>'}</div>
+          ${checks.missing.length ? checks.missing.map((m) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(m.container)}</span><small>${esc(m.path)} ${ARR} ${esc(m.target)}</small></span><span class="tdk-btns"><span data-tip="Restarts the container: Docker creates a missing folder when a container starts, empty. Nothing else changes." class="tdk-tr"><button type="button" class="tdk-btn tdk-sm" data-act="mrestart" data-c="${esc(m.container)}" data-p="${esc(m.path)}">Restart</button></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="tdk-tr"><a class="tdk-btn tdk-sm" href="${esc(m.edit)}">Edit</a></span></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every folder your containers use exists.</span></div>'}</div>
       </div></section>` : '') +
       `<section class="tdk-card"><h4>Templates with no container <span class="tdk-cnt">${checks.unused.length}</span></h4>
         <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>
@@ -676,6 +676,28 @@
           closeWin(); toast('Saved.');
           backup = await get('a=backup').catch(() => null); renderBackup();
         } catch (err) { b.disabled = false; toast(err.message); }
+      }
+      else if (b.dataset.act === 'mrestart') {
+        // a folder that doesn't exist: restarting the container makes Docker create it (empty)
+        const name = b.dataset.c, path = b.dataset.p;
+        if (!ov) await refreshOverview();
+        const c = ovOf(name);
+        if (!c) { toast(`${name} isn't a container any more.`); return; }
+        const act = c.state === 'running' ? 'restart' : 'start';
+        openWin(`<h4 id="tdk-wh">${act === 'restart' ? 'Restarting' : 'Starting'} ${esc(c.name)}…</h4>
+          <p class="tdk-progress"><span class="tdk-spin" aria-hidden="true"></span>Docker creates <code>${esc(path)}</code> as the container starts.</p>
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" disabled>Done</button></div>`);
+        let msg;
+        try {
+          await dockerAction(act, c);
+          await refreshChecks(true);
+          const still = checks && checks.missing && checks.missing.some((m) => m.container === name && m.path === path);
+          msg = still ? `<p class="tdk-warnline">${esc(c.name)} ${act === 'restart' ? 'restarted' : 'started'}, but <code>${esc(path)}</code> still doesn't exist. Use Edit to check the path.</p>`
+            : `<p><b>${esc(c.name)} ${act === 'restart' ? 'restarted' : 'started'}.</b> <code>${esc(path)}</code> exists now (empty), so the problem is cleared.</p>`;
+        } catch (err) { msg = `<p class="tdk-warnline">${esc(c.name)}: ${esc(err.message)}</p>`; }
+        if (!shade.hidden && win.querySelector('.tdk-progress')) openWin(`<h4 id="tdk-wh">${esc(c.name)}</h4>${msg}<div class="tdk-wbtns"><button type="button" class="tdk-btn tdk-go" data-close>Done</button></div>`);
+        await refreshOverview();
+        $('tdk-tc').classList.add('tdk-open');
       }
       else if (b.dataset.act === 'keepf') { await post({ action: 'keepfolder', name: b.dataset.n }); toast('Kept. It won\'t be listed again.'); await refreshChecks(true); $('tdk-tc').classList.add('tdk-open'); }
       else if (b.dataset.act === 'delf') {

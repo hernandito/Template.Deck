@@ -643,3 +643,13 @@ div.title:first-of-type { margin-bottom: 1px; }
   #tdeck .tdk-bk { grid-template-columns: auto minmax(0, 1fr); }
   #tdeck .tdk-bk .tdk-r { grid-column: 1 / -1; }
 }
+
+/* backup tiles: stacked again (number above its label) */
+#tdeck .tdk-bt { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; padding: 7px 14px; border: 1px solid #bebebe; border-radius: 9px; background: var(--tdk-soft); line-height: 1.15; min-width: 0; }
+#tdeck .tdk-bt b { font-size: 18px; }
+#tdeck.tdk-dark .tdk-bt { border-color: var(--tdk-line); }
+/* "Kept on …": its two lines sit on the same baselines as the other tiles' number and label */
+#tdeck .tdk-bt.tdk-bkept b.tdk-bkh { line-height: 20.7px; }
+#tdeck .tdk-bt.tdk-bkept span { font-size: 11.5px; line-height: 1.15; }
+#tdeck .tdk-bt.tdk-bkept b.tdk-bkh { position: relative; top: 3.4px; }
+#tdeck .tdk-bt.tdk-bkept span { position: relative; top: 0; }

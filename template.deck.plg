@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.18">
+<!ENTITY version   "2026.12.19">
 <!ENTITY md5       "09794802b1f4448052ad7c10f5c64516">
 <!ENTITY sha256    "d942807edc642dcb0d120e04d90ac3e6e03e6f1cf3f2c4d8ebeab238492f1ccf">
 <!ENTITY github    "hernandito/Template.Deck">
@@ -28,6 +28,12 @@
         support="&support;">
 
 <CHANGES>
+###2026.12.19
+- New: a Template Deck button on the Docker page, after Add Container (it can be turned off in Options).
+- New: Options (the gear beside the title): keep history forever (the default) or 1, 2 or 5 years; show or hide the Appdata Backup strip; the Docker page button.
+- New: Restart beside a folder that doesn't exist in Template check. Docker creates the missing folder (empty) as the container starts, and the problem clears.
+- Fix: folders that don't exist are now always checked fresh, so one the mover just removed shows at once.
+- Fix: the gear's hover in the light theme.
 ###2026.12.18
 - First release. Template Deck keeps the history of every Docker template: what changed and when, with the old and new value of each port, path and variable, on a timeline of all changes or of one container.
 - History starts at install, filled in from your Appdata Backup sets and old Docker Reports snapshots, so it can reach back weeks. Saves are caught within seconds; autostart and auto-update being turned on or off, and containers installed or removed, are recorded too.
@@ -37,7 +43,6 @@
 - Appdata Backup at a glance (if you use it): how last night went, the last good backup, the sets kept on the backup drive, and the reason in plain words when a night failed.
 - Template check: ports used twice, folders that don't exist, templates with no container (archive, install again, delete) and appdata folders no app uses (with a careful delete).
 - Deleting a template takes the app out of every list; its history stays in All changes, where search finds it.
-- Options: keep history forever (the default) or 1, 2 or 5 years; show or hide the Appdata Backup strip; a Template Deck button on the Docker page, after Add Container (on by default).
 </CHANGES>
 
 <!-- Old versions left on the flash drive. -->

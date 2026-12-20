@@ -15,8 +15,19 @@ if (!is_dir(TD_RUN)) @mkdir(TD_RUN, 0755, true);
 
 if (isset($opt['watch'])) td_watch();
 elseif (isset($opt['import'])) { td_locked(fn() => td_import()); }
-else td_locked(fn() => td_scan());
+else { td_locked(fn() => td_scan()); td_ensure_watcher(); }
 exit(0);
+
+// The 5-minute check also makes sure the watcher runs, so one stopped for any reason
+// (an install or update ended it, it crashed) is back within 5 minutes.
+function td_ensure_watcher() {
+  $l = @fopen(TD_RUN . '/watch.lock', 'ce');
+  if (!$l) return;
+  $free = flock($l, LOCK_EX | LOCK_NB);
+  if ($free) flock($l, LOCK_UN);
+  fclose($l);
+  if ($free) exec('setsid /usr/bin/php ' . escapeshellarg(__FILE__) . ' --watch > /dev/null 2>&1 < /dev/null &');
+}
 
 // Only one capture at a time (the watcher and cron can both fire).
 function td_locked($fn) {
@@ -381,7 +392,9 @@ function td_ab_from_syslog() {
 // template more than once when you click Apply).
 function td_watch() {
   $pidf = TD_RUN . '/watch.pid';
-  $pidLock = fopen(TD_RUN . '/watch.lock', 'c');
+  // 'e': the lock isn't passed on to inotifywait, so a helper left behind by a stopped watcher
+  // can't hold it and keep every new watcher from starting
+  $pidLock = fopen(TD_RUN . '/watch.lock', 'ce');
   if (!$pidLock || !flock($pidLock, LOCK_EX | LOCK_NB)) exit(0);   // already watching
   file_put_contents($pidf, getmypid());
   while (true) {

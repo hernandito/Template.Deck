@@ -34,7 +34,7 @@ $tdTheme = in_array($display['theme'] ?? 'white', ['black', 'gray']) ? 'dark' : 
         </div>
         <div class="tdk-fold" id="tdk-ovbody"><div>
           <div class="tdk-grid" id="tdk-grid"></div>
-          <div class="tdk-legend"><span><i class="tdk-sw"></i>Colour: running</span><span><i class="tdk-sw tdk-sw-off"></i>Grey: stopped on purpose</span><span class="tdk-lw"><i class="tdk-sw tdk-sw-amber"></i>Dashed amber ring: stopped, but set to start automatically</span><span class="tdk-lb"><i class="tdk-sw tdk-sw-sick"></i>Red ring and ! badge: running, but not healthy</span></div>
+          <div class="tdk-legend"><span><i class="tdk-sw"></i>Colour: running</span><span><i class="tdk-sw tdk-sw-off"></i>Grey: stopped on purpose</span><span class="tdk-lw"><i class="tdk-sw tdk-sw-amber"></i>Dashed amber ring: stopped, but set to start automatically</span><span class="tdk-lb"><i class="tdk-sw tdk-sw-sick"></i>Red ring and ! badge: running, but not healthy</span><span class="tdk-lu" hidden><i class="tdk-sw tdk-sw-upd"></i>Orange arrow: update available</span></div>
         </div></div>
       </section>
       <section class="tdk-panel tdk-bk" id="tdk-bk" hidden></section>

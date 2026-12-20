@@ -266,14 +266,14 @@ function overview() {
     $list[] = [
       'name' => $name, 'tpl' => $hist[$k] ?? $name, 'id' => $c['id'], 'state' => $state, 'auto' => isset($auto[$name]),
       'level' => $level, 'why' => $why, 'since' => $c['running'] ? $c['started'] : $c['finished'], 'image' => $c['image'],
-      'webui' => $c['webui'], 'ip' => $c['ip'], 'shell' => $c['shell'], 'icon' => isset($icons[$k]),
+      'webui' => $c['webui'], 'ip' => $c['ip'], 'shell' => $c['shell'], 'icon' => isset($icons[$k]), 'update' => td_has_update($c['image']),
       'edit' => isset($files[$k]) ? '/Docker/UpdateContainer?xmlTemplate=edit:' . rawurlencode($files[$k]) : null,
     ];
   }
   usort($list, fn($a, $b) => strcasecmp($a['name'], $b['name']));
   $count = fn($f) => count(array_filter($list, $f));
   return ['containers' => $list, 'running' => $count(fn($x) => $x['state'] === 'running'), 'stopped' => $count(fn($x) => $x['state'] !== 'running'),
-          'amber' => $count(fn($x) => $x['level'] === 'amber'), 'sick' => $count(fn($x) => $x['level'] === 'sick'), 'checked' => td_meta('lastcheck')];
+          'amber' => $count(fn($x) => $x['level'] === 'amber'), 'sick' => $count(fn($x) => $x['level'] === 'sick'), 'updates' => $count(fn($x) => $x['update']), 'checked' => td_meta('lastcheck')];
 }
 
 // --- Template check ---------------------------------------------------------------------------

@@ -122,6 +122,7 @@
       h += stat(ov.stopped, 'stopped');
       if (ov.amber) h += stat(ov.amber, 'should be running', 'tdk-st-warn', 'Stopped, but set to start automatically.');
       h += stat(ov.sick, 'unhealthy', ov.sick ? 'tdk-st-bad' : '', 'Running, but its own health check fails, it keeps restarting, or its WebUI doesn\'t answer.');
+      if (ov.updates) h += stat(ov.updates, ov.updates === 1 ? 'update' : 'updates', 'tdk-st-upd', 'Containers with a newer image ready, from unRAID\'s own update check. Open All containers and click one to update it.');
     } else h += stat(list.filter((c) => c.state !== 'gone').length, 'containers');
     h += `<div class="tdk-st tdk-st-last"><b>${lastC ? esc(when(lastC.last)) : '—'}</b><span>last change${lastC ? ' · ' + esc(lastC.name) : ''}</span></div>`;
     $('tdk-stats').innerHTML = h;
@@ -439,13 +440,14 @@
     // the legend explains a ring only while some container has it
     root.querySelector('.tdk-legend .tdk-lw').hidden = !ov.amber;
     root.querySelector('.tdk-legend .tdk-lb').hidden = !ov.sick;
+    root.querySelector('.tdk-legend .tdk-lu').hidden = !ov.updates;
     let open = false;
     try { open = localStorage.getItem('tdk-ov-open') === '1'; } catch (e) { /* private window */ }
     box.classList.toggle('tdk-open', open);
     $('tdk-ovbtn').setAttribute('aria-expanded', open);
     $('tdk-grid').innerHTML = ov.containers.map((c) => {
-      const cls = c.level === 'sick' ? 'tdk-sick' : c.level === 'amber' ? 'tdk-off tdk-amber' : c.state !== 'running' ? 'tdk-off' : '';
-      const tip = c.name + (c.level === 'ok' ? (c.state === 'running' ? '' : ' · stopped') : ' · ' + c.why[0].replace(/\.$/, ''));
+      const cls = (c.level === 'sick' ? 'tdk-sick' : c.level === 'amber' ? 'tdk-off tdk-amber' : c.state !== 'running' ? 'tdk-off' : '') + (c.update ? ' tdk-upd' : '');
+      const tip = c.name + (c.level === 'ok' ? (c.state === 'running' ? '' : ' · stopped') : ' · ' + c.why[0].replace(/\.$/, '')) + (c.update ? ' · update available' : '');
       const inner = c.icon ? `<img src="${API}?a=icon&amp;tpl=${encodeURIComponent(c.name)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tdk-ltr',textContent:'${esc(c.name[0].toUpperCase())}'}))">` : `<span class="tdk-ltr">${esc(c.name[0].toUpperCase())}</span>`;
       return `<button type="button" class="tdk-ico ${cls}" data-act="pop" data-c="${esc(c.name)}" data-tip="${esc(tip)}" aria-label="${esc(c.name)}">${inner}</button>`;
     }).join('');
@@ -474,7 +476,8 @@
     const b = (attr, icon, label, tip, cls = '', dis = false) => `<span data-tip="${esc(tip)}"><button type="button" class="tdk-btn ${cls}" ${attr}${dis ? ' disabled' : ''}>${icon}${label}</button></span>`;
     const a = (href, icon, label, tip, ext) => `<span data-tip="${esc(tip)}"><a class="tdk-btn" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${icon}${label}</a></span>`;
     openWin(`<div class="tdk-cpop"><div class="tdk-ct">${av(c.name, 'tdk-xl' + (run ? '' : ' tdk-grey'))}<div class="tdk-ctx"><b id="tdk-wh">${esc(c.name)}</b>${pill}
-      <div class="tdk-cimg">${esc(c.image)}</div></div></div>${why}
+      <div class="tdk-cimg">${esc(c.image)}</div></div></div>${why}${c.update ? `<div class="tdk-upbox"><span><b>Update available.</b> A newer image of ${esc(c.name)} is ready.</span>
+        ${b(`data-act="cupd" data-c="${esc(c.name)}"`, ic('<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>'), 'Update', 'Updates the container with unRAID\'s own update, after a confirmation. It restarts with the new image.', 'tdk-upbtn')}</div>` : ''}
       <div class="tdk-acts">
         <span class="tdk-al">Run</span>${run
           ? b(`data-act="cact" data-a="stop" data-c="${esc(c.name)}"`, I.stop, 'Stop', 'Stops the container.') + b(`data-act="cact" data-a="restart" data-c="${esc(c.name)}"`, I.restart, 'Restart', 'Stops it and starts it again.')
@@ -499,6 +502,8 @@
     if (!r.ok || (j.success !== true && j.success !== undefined && j.success !== '')) throw new Error(typeof j.success === 'string' && j.success ? j.success : (j.error || 'unRAID didn\'t do that.'));
   }
   async function refreshOverview() { try { ov = await get('a=overview'); } catch (e) { ov = null; } renderOverview(); renderList(); }
+  // unRAID calls this by name when its update window finishes
+  window.tdkAfterUpdate = function () { refreshOverview(); };
 
   // ---- Template check (Phase 3) ----
   let checks = null;
@@ -739,6 +744,15 @@
         win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
         try { await post({ action: 'delfolder', name: b.dataset.n }); closeWin(); toast('Deleted.'); } catch (err) { closeWin(); toast(err.message); }
         await refreshChecks(true); $('tdk-tc').classList.add('tdk-open');
+      }
+      else if (b.dataset.act === 'cupd') {
+        // unRAID's own update: the same question and the same progress window as the Docker page
+        const n = b.dataset.c;
+        if (typeof openDocker !== 'function') { toast('Update it from unRAID\'s Docker page.'); return; }
+        closeWin();
+        const go = () => openDocker('update_container ' + encodeURIComponent(n), 'Update container: ' + n, '', 'tdkAfterUpdate');
+        if (typeof swal === 'function') swal({ title: 'Are you sure?', text: 'Update container: ' + esc(n), type: 'warning', html: true, showCancelButton: true, closeOnConfirm: false, confirmButtonText: 'Yes, update it!', cancelButtonText: 'Cancel' }, go);
+        else go();
       }
       else if (b.dataset.act === 'logs') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, '.log'); else toast('Open the logs from unRAID\'s Docker page.'); }
       else if (b.dataset.act === 'console') { if (typeof openTerminal === 'function') openTerminal('docker', b.dataset.c, b.dataset.sh || 'sh'); else toast('Open the console from unRAID\'s Docker page.'); }

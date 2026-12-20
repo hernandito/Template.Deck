@@ -29,6 +29,9 @@
 
 <CHANGES>
 ###2026.12.19b
+- New: containers with an update show it: an orange arrow on their icon in All containers, and a count beside running, stopped and unhealthy. It comes from unRAID's own update check, the same one its Docker page shows.
+- New: Update in a container's popup, when an update is ready. It asks first, then runs unRAID's own update in its usual window.
+- The date squares have a lighter border.
 - Support now points to the Template Deck thread on the unRAID forums.
 ###2026.12.19a
 - The date strip has no scrollbar any more: arrows at its ends (shown only when there are more days that way) and the mouse wheel move it sideways.

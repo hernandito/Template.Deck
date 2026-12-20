@@ -357,7 +357,7 @@
 #tdeck .tdk-cpop .tdk-ctx { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 #tdeck .tdk-cpop .tdk-ct b { font: 700 19px/1.15 var(--tdk-display); margin: 0; }
 #tdeck .tdk-cpop .tdk-cimg { font: 11.5px var(--tdk-mono); color: var(--tdk-muted); overflow-wrap: anywhere; }
-#tdeck .tdk-acts { display: grid; grid-template-columns: 64px 1fr 1fr; gap: 8px; align-items: center; border-top: 1px solid var(--tdk-line2); padding-top: 14px; }
+#tdeck .tdk-acts { display: grid; grid-template-columns: 64px 1fr 1fr; gap: 8px; align-items: center; border-top: 1px solid var(--tdk-line2); padding-top: 14px; margin-top: 10px; }
 #tdeck .tdk-acts > span { display: block; min-width: 0; }
 #tdeck .tdk-acts .tdk-al { font: 700 10.5px var(--tdk-body); letter-spacing: .07em; text-transform: uppercase; color: var(--tdk-muted); }
 #tdeck .tdk-acts .tdk-btn { width: 100%; height: 30px !important; justify-content: flex-start; gap: 8px; padding: 0 11px !important; font-size: 12.5px !important; }
@@ -440,6 +440,25 @@
 #tdeck .tdk-ico.tdk-amber img, #tdeck .tdk-ico.tdk-amber .tdk-ltr { opacity: .45; }
 #tdeck .tdk-sw.tdk-sw-amber { background: var(--tdk-amber-soft); outline-width: 2px; }
 #tdeck .tdk-sw.tdk-sw-sick { box-shadow: none; outline: 2px solid var(--tdk-bad); outline-offset: 1.5px; }
+/* update available: an orange arrow badge (the plugin icon's orange) in the icon's lower corner (the ! badge has the upper one) */
+#tdeck { --tdk-upd: #e95500; --tdk-upd-soft: #fff2ea; }
+#tdeck.tdk-dark { --tdk-upd: #f06a1f; --tdk-upd-soft: #3a2418; }
+#tdeck .tdk-ico.tdk-upd::before { content: "\2191"; position: absolute; bottom: -7px; right: -7px; z-index: 3; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--tdk-upd); color: #fff; font: 800 11px/16px var(--tdk-body); text-align: center; box-shadow: 0 0 0 2px var(--tdk-panel); }
+#tdeck .tdk-sw.tdk-sw-upd::after { content: "\2191"; position: absolute; bottom: -6px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--tdk-upd); color: #fff; font: 800 8px/10px var(--tdk-body); text-align: center; }
+#tdeck .tdk-lu { color: var(--tdk-upd); }
+/* room under the legend for the sample's lower badge, which the folding box would otherwise cut off */
+#tdeck .tdk-legend { padding-bottom: 5px; }
+#tdeck .tdk-sw.tdk-sw-upd::after { bottom: -5px; right: -5px; }
+#tdeck .tdk-st-upd b { color: var(--tdk-upd); }
+/* the popup's update box */
+#tdeck .tdk-upbox { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 2px; padding: 8px 10px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--tdk-upd) 45%, transparent); border-radius: 9px; background: var(--tdk-upd-soft); color: var(--tdk-ink2); font-size: 12.5px; }
+#tdeck .tdk-upbox b { color: var(--tdk-upd); }
+#tdeck .tdk-btn.tdk-upbtn { background: var(--tdk-upd) !important; border-color: var(--tdk-upd) !important; color: #fff !important; }
+#tdeck .tdk-btn.tdk-upbtn:hover { filter: brightness(1.08); }
+#tdeck .tdk-btn.tdk-upbtn { display: inline-flex !important; align-items: center; gap: 6px; flex: none; }
+#tdeck .tdk-btn.tdk-upbtn svg { width: 15px; height: 15px; flex: none; }
 
 /* loading: parts arrive one by one and ease in instead of popping */
 @keyframes tdk-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
@@ -675,3 +694,6 @@ div.title:first-of-type { margin-bottom: 1px; }
 /* section labels: APPDATA BACKUP 12.5px; one-line summaries (Template check) 12.5px */
 #tdeck .tdk-bk .tdk-lbl { font: 700 12.5px var(--tdk-body); letter-spacing: .06em; color: var(--tdk-ink2); text-transform: uppercase; white-space: nowrap; }
 #tdeck .tdk-tw { font: 500 12.5px var(--tdk-body); color: var(--tdk-muted); }
+
+/* date squares: a lighter border (hover, the selected day and the dark theme keep theirs) */
+#tdeck:where(:not(.tdk-dark)) .tdk-day { border-color: #c4c4c4; }

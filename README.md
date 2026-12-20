@@ -61,6 +61,7 @@ It lives under **Settings → Utilities → Template Deck**.
 - Big numbers at the top: how many are **running**, **stopped**, **should be running** (stopped, but set to start automatically; shown only when there are any) and **unhealthy**, and when the last template change was.
 - **All containers** opens every container's icon: grey when stopped on purpose, a dashed amber ring when it should be running, a red ring with **!** when it runs but doesn't work.
 - **Unhealthy** means one of: its own health check fails, it keeps restarting, or its WebUI doesn't answer (checked twice in a row). Template Deck only looks; it never restarts anything by itself.
+- **Updates**: a container with a newer image ready has an orange arrow on its icon, and the count shows beside the others. This comes from unRAID's own update check, so it matches the Docker page. Its popup then has an **Update** button, which asks first and runs unRAID's own update in its usual window.
 - Click an icon (or **Actions** in a container's history) for **Start / Stop / Restart**, **WebUI**, **Logs**, **Console**, **Edit**, **History** and **Remove**. These use unRAID's own actions and windows, exactly like the Docker page.
 
 ### Appdata Backup at a glance

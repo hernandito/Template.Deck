@@ -320,6 +320,24 @@ function td_inspect() {
   return $out;
 }
 
+// Images with an update waiting, from unRAID's own update check (the one its Docker page shows).
+// Keys are written the way unRAID writes them: repo with "library/" for official images, and a tag.
+define('TD_UPDATE_STATUS', '/var/lib/docker/unraid-update-status.json');
+function td_image_key($image) {
+  $image = trim($image);
+  if ($image === '' || str_starts_with($image, 'sha256:')) return '';
+  if (strpos($image, '/') === false) $image = "library/$image";
+  if (!preg_match('@^(.+/)*([^/:]+)(:[^:/]*)*$@', $image, $m)) return $image . ':latest';
+  $tag = str_replace(':', '', $m[3] ?? '');
+  return ($m[1] ?? '') . $m[2] . ':' . ($tag !== '' ? $tag : 'latest');
+}
+function td_has_update($image) {
+  static $st = null;
+  $st ??= is_file(TD_UPDATE_STATUS) ? (json_decode((string)@file_get_contents(TD_UPDATE_STATUS), true) ?: []) : [];
+  $k = td_image_key($image);
+  return $k !== '' && ($st[$k]['status'] ?? '') === 'false';
+}
+
 // Does each running container's WebUI answer? Checked by the 5-minute check, all at once, 4 seconds each.
 // A container's own address, or this server's, is all it ever contacts.
 function td_probe_webuis($info) {

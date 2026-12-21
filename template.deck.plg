@@ -80,8 +80,8 @@ echo '*/5 * * * * /usr/bin/php &plugdir;/include/capture.php --scan > /dev/null 
 # a temporary schedule added to root's crontab before the plugin was installed
 crontab -l 2>/dev/null | grep -q '&name;/include/capture.php' &amp;&amp; { crontab -l | grep -v '&name;/include/capture.php' | grep -v '^# Template Deck: 5-minute check' | crontab -; }
 # stop the watcher with its inotifywait helper (they share a process group), and any helper an older version left behind
-[ -f /var/run/&name;/watch.pid ] &amp;&amp; { p="$(cat /var/run/&name;/watch.pid)"; kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; }
-pkill -f 'inotifywait -q -m -e close_write,moved_to,moved_from,delete,create --format %f' 2>/dev/null
+[ -f /var/run/&name;/watch.pid ] &amp;&amp; { p="$(cat /var/run/&name;/watch.pid)"; grep -qaF '&plugdir;/include/capture.php' "/proc/$p/cmdline" 2>/dev/null &amp;&amp; { kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; }; }
+pkill -f 'inotifywait -q -m -e close_write,moved_to,moved_from,delete,create --format %f /boot/config/plugins/dockerMan/templates-user' 2>/dev/null
 ( for i in $(seq 120); do [ -e /var/log/plugins/&name;.plg ] &amp;&amp; break; sleep 1; done
   /usr/local/sbin/update_cron
   /usr/bin/php &plugdir;/include/capture.php --scan
@@ -98,8 +98,8 @@ echo ""
 <FILE Run="/bin/bash" Method="remove">
 <INLINE>
 # stop the watcher with its inotifywait helper (they share a process group), and any helper an older version left behind
-[ -f /var/run/&name;/watch.pid ] &amp;&amp; { p="$(cat /var/run/&name;/watch.pid)"; kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; }
-pkill -f 'inotifywait -q -m -e close_write,moved_to,moved_from,delete,create --format %f' 2>/dev/null
+[ -f /var/run/&name;/watch.pid ] &amp;&amp; { p="$(cat /var/run/&name;/watch.pid)"; grep -qaF '&plugdir;/include/capture.php' "/proc/$p/cmdline" 2>/dev/null &amp;&amp; { kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; }; }
+pkill -f 'inotifywait -q -m -e close_write,moved_to,moved_from,delete,create --format %f /boot/config/plugins/dockerMan/templates-user' 2>/dev/null
 pkill -f "&plugdir;/include/capture.php" 2>/dev/null
 removepkg "&name;-&version;" 2>/dev/null
 rm -rf "&plugdir;" "&flash;" /var/run/&name;

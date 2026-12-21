@@ -112,8 +112,12 @@ function td_db() {
   static $db = null;
   if ($db) return $db;
   $dir = td_data_dir();
-  if (!is_dir($dir)) @mkdir($dir, 0755, true);
+  // Templates hold passwords and API keys: only root may read this folder and the database in it
+  if (!is_dir($dir)) @mkdir($dir, 0700, true);
+  if ((@fileperms($dir) & 0777) !== 0700) @chmod($dir, 0700);
   $db = new SQLite3("$dir/template.deck.db");
+  foreach (['', '-wal', '-shm'] as $x)
+    if (is_file($f = "$dir/template.deck.db$x") && (@fileperms($f) & 0777) !== 0600) @chmod($f, 0600);
   $db->busyTimeout(15000);
   $db->exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=OFF;');
   $db->exec('

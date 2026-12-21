@@ -518,8 +518,10 @@
     box.classList.toggle('tdk-open', open);
     $('tdk-tcbtn').setAttribute('aria-expanded', open);
     const probs = checks.ports.length + checks.missing.length;
+    const off = checks.docker === false;   // Docker isn't running: installed apps look removed too
+    const offNote = off ? '<p class="tdk-warnline">Docker isn\'t running, so apps that are still installed are listed here too.</p>' : '';
     const inList = checks.unused.filter((u) => !u.archived), arch = checks.unused.filter((u) => u.archived);
-    $('tdk-tcsum').innerHTML = `<b class="tdk-tch">Template check</b><span class="tdk-tcres">${probs ? `<b class="tdk-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses</span>`;
+    $('tdk-tcsum').innerHTML = `<b class="tdk-tch">Template check</b><span class="tdk-tcres">${probs ? `<b class="tdk-r">${plural(probs, 'problem')}</b>` : 'no problems'} · ${plural(checks.unused.length, 'template')} with no container · ${plural(checks.folders.length, 'appdata folder')} no app uses${off ? ' · Docker isn\'t running' : ''}</span>`;
     const dupNames = {};
     checks.unused.forEach((u) => { dupNames[u.name.toLowerCase()] = (dupNames[u.name.toLowerCase()] || 0) + 1; });
     const label = (u) => esc(u.name) + (dupNames[u.name.toLowerCase()] > 1 ? ` (${esc(u.file)})` : '');
@@ -532,15 +534,15 @@
           ${checks.missing.length ? checks.missing.map((m) => `<div class="tdk-it"><span><span class="tdk-fn">${esc(m.container)}</span><small>${esc(m.path)} ${ARR} ${esc(m.target)}</small></span><span class="tdk-btns"><span data-tip="Restarts the container: Docker creates a missing folder when a container starts, empty. Nothing else changes." class="tdk-tr"><button type="button" class="tdk-btn tdk-sm" data-act="mrestart" data-c="${esc(m.container)}" data-p="${esc(m.path)}">Restart</button></span><span data-tip="Opens unRAID's edit page so you can fix or remove this path." class="tdk-tr"><a class="tdk-btn tdk-sm" href="${esc(m.edit)}">Edit</a></span></span></div>`).join('') : '<div class="tdk-it"><span class="tdk-none">None: every folder your containers use exists.</span></div>'}</div>
       </div></section>` : '') +
       `<section class="tdk-card"><h4>Templates with no container <span class="tdk-cnt">${checks.unused.length}</span></h4>
-        <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>
+        <p>Saved templates for apps that aren't installed, plus the ones you archived.</p>${offNote}
         <select class="tdk-pickdd" id="tdk-tsel" aria-label="Pick a template"><option value="" selected disabled>Pick a template…</option>
           ${inList.length ? `<optgroup label="In Add Container's list (${inList.length})">${inList.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}
           ${arch.length ? `<optgroup label="Archived (${arch.length})">${arch.map((u) => `<option value="${esc(u.tpl)}">${label(u)}</option>`).join('')}</optgroup>` : ''}</select>
         <div class="tdk-pick" id="tdk-tpick"></div></section>
       <section class="tdk-card"><h4>Cleanup Appdata <span class="tdk-cnt">${checks.folders.length}</span></h4>
-        <p>Folders in appdata that no container, plugin or script points at. Plugin and script folders are never listed.</p>
+        <p>Folders in appdata that no container, plugin or script points at. Plugin and script folders are never listed.</p>${offNote}
         <select class="tdk-pickdd" id="tdk-asel" aria-label="Pick a folder"><option value="" selected disabled>Pick a folder…</option>
-          ${stale.length ? `<optgroup label="Left by a removed app (${stale.length})">${stale.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}
+          ${stale.length ? `<optgroup label="${off ? 'Used by a saved template' : 'Left by a removed app'} (${stale.length})">${stale.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}
           ${unk.length ? `<optgroup label="Nothing points at it (${unk.length})">${unk.map((f) => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</optgroup>` : ''}</select>
         <div class="tdk-pick" id="tdk-apick"></div></section>`;
   }
@@ -567,7 +569,8 @@
     $('tdk-apick').innerHTML = '<div class="tdk-notep">Measuring…</div>';
     const d = await get('a=folder&name=' + encodeURIComponent(name)).catch((e) => ({ error: e.message }));
     if (d.error) { $('tdk-apick').innerHTML = `<div class="tdk-notep">${esc(d.error)}</div>`; return; }
-    const why = d.kind === 'stale' ? `Mapped by <b>${esc(d.app)}</b>, which is no longer installed.` : 'Nothing points at it: no container, plugin or script.';
+    const why = d.docker === false ? `${d.kind === 'stale' ? `Mapped by <b>${esc(d.app)}</b>. ` : ''}Docker isn't running, so Template Deck can't tell whether an installed app uses it.`
+      : d.kind === 'stale' ? `Mapped by <b>${esc(d.app)}</b>, which is no longer installed.` : 'Nothing points at it: no container, plugin or script.';
     $('tdk-apick').innerHTML = `<div class="tdk-pt">${av(d.app || d.name, 'tdk-lg')}<div><b>${esc(d.name)}</b><span style="font-size:12px;color:var(--tdk-muted)">${esc(info.appdata || '/mnt/user/appdata')}/${esc(d.name)}</span></div></div>
       <div style="font-size:12.5px">${why}</div><dl><dt>Size</dt><dd>${size(d.bytes)} · ${d.files.toLocaleString()} files</dd><dt>Last changed</dt><dd>${d.changed ? esc(dayLabel(dayOf(d.changed))) : '—'}</dd></dl>
       <div class="tdk-btns"><span data-tip="Hides this folder from the list. Nothing is deleted."><button type="button" class="tdk-btn tdk-sm" data-act="keepf" data-n="${esc(d.name)}">Keep it</button></span>
@@ -677,6 +680,7 @@
         const u = unusedOf(t), archived = u && u.archived;
         openWin(`<div class="tdk-warnhead"><span class="tdk-warnic" aria-hidden="true">!</span><h4 id="tdk-wh">${del ? `Delete the ${esc(name)} template?` : `Remove ${esc(name)} from the list?`}</h4></div>
           <p>${del ? (archived ? `The copy of its template kept in Template Deck is deleted.` : `The file <code>my-${esc(t)}.xml</code> is deleted from the flash drive, so ${esc(name)} leaves unRAID's Add Container list.`) + ' ' : ''}${esc(name)} no longer appears anywhere in Template Deck: not in the side list, not in Template check.</p>
+          ${checks && checks.docker === false ? `<p class="tdk-warnline">Docker isn't running, so ${esc(name)} may still be installed.</p>` : ''}
           <div class="tdk-keepbox"><b>What stays</b><ul><li>Its entries in <b>All changes</b>, with every version (View and Download still work). Search for “${esc(name)}” there to find them.</li><li>Its appdata folder: it isn't touched.</li><li>If you install it again, it comes back by itself.</li></ul></div>
           <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="${del ? 'deltpl' : 'forget'}" data-t="${esc(t)}">${del ? 'Delete template' : 'Remove from list'}</button></div>`);
       }
@@ -735,14 +739,15 @@
         const d = JSON.parse($('tdk-apick').dataset.info || '{}');
         openWin(`<h4 id="tdk-wh" style="color:var(--tdk-bad)">Delete appdata/${esc(d.name)}?</h4>
           <p>This <b>permanently deletes</b> the folder <code>${esc(d.name)}</code> in appdata and everything in it (${size(d.bytes)}, ${d.files.toLocaleString()} files). It can't be undone.</p>
+          ${d.docker === false ? `<p class="tdk-warnline">Docker isn't running, so ${d.app ? esc(d.app) : 'an app that uses this folder'} may still be installed.</p>` : ''}
           <p class="tdk-warnline">If this folder belongs to a plugin, script or container you still use, that will break.</p>
           ${d.top && d.top.length ? `<div class="tdk-secl">Inside</div><table class="tdk-kv">${d.top.map((x) => `<tr><td><code>${esc(x)}</code></td></tr>`).join('')}</table>` : ''}
           ${backup && backup.good ? `<p style="margin-top:10px;font-size:12.5px;color:var(--tdk-muted)">Your last good appdata backup: ${esc(dayLabel(backup.good.day))}.</p>` : ''}
-          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delf" data-n="${esc(d.name)}">Delete for good</button></div>`);
+          <div class="tdk-wbtns"><button type="button" class="tdk-btn" data-close>Cancel</button><button type="button" class="tdk-btn tdk-bad" data-do="delf" data-n="${esc(d.name)}"${d.docker === false ? ' data-nodocker="1"' : ''}>Delete for good</button></div>`);
       }
       else if (b.dataset.do === 'delf') {
         win.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-        try { await post({ action: 'delfolder', name: b.dataset.n }); closeWin(); toast('Deleted.'); } catch (err) { closeWin(); toast(err.message); }
+        try { await post({ action: 'delfolder', name: b.dataset.n, ...(b.dataset.nodocker ? { nodocker: 1 } : {}) }); closeWin(); toast('Deleted.'); } catch (err) { closeWin(); toast(err.message); }
         await refreshChecks(true); $('tdk-tc').classList.add('tdk-open');
       }
       else if (b.dataset.act === 'cupd') {

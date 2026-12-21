@@ -190,14 +190,15 @@ case 'overview':
 case 'checks':
   // kept for 10 minutes (in RAM), unless templates, appdata folders or containers changed since,
   // or the page asks for a fresh one after an action
-  exec('docker ps -a --format "{{.Names}}" 2>/dev/null', $names);
-  $key = md5(implode(',', $names) . '|' . @filemtime(TD_TEMPLATES) . '|' . @filemtime(td_appdata()));
+  exec('docker ps -a --format "{{.Names}}" 2>/dev/null', $names, $rc);
+  $docker = $rc === 0;   // without Docker's list every installed app looks removed, so the page says so
+  $key = md5(($docker ? '' : 'off|') . implode(',', $names) . '|' . @filemtime(TD_TEMPLATES) . '|' . @filemtime(td_appdata()));
   $cache = TD_RUN . '/checks.json';
   if (empty($_GET['fresh']) && is_file($cache) && filemtime($cache) > time() - 600) {
     $c = json_decode((string)@file_get_contents($cache), true);
     if (($c['key'] ?? '') === $key) { $c['data']['missing'] = missing_folders(); out($c['data']); }
   }
-  $data = checks();
+  $data = checks() + ['docker' => $docker];
   if (!is_dir(TD_RUN)) @mkdir(TD_RUN, 0755, true);
   @file_put_contents($cache, json_encode(['key' => $key, 'data' => $data]));
   out($data);
@@ -210,7 +211,7 @@ case 'folder':   // size and contents of one appdata folder (the Cleanup card, o
   exec('timeout 20 find ' . escapeshellarg($path) . ' -xdev -type f 2>/dev/null | wc -l', $o2);
   $top = [];
   foreach (array_slice(scandir($path) ?: [], 2, 8) as $f) $top[] = $f . (is_dir("$path/$f") ? '/' : '');
-  out(['name' => $name, 'bytes' => (int)explode("\t", $o1[0] ?? '0')[0], 'files' => (int)($o2[0] ?? 0), 'changed' => @filemtime($path), 'top' => $top] + $c);
+  out(['name' => $name, 'bytes' => (int)explode("\t", $o1[0] ?? '0')[0], 'files' => (int)($o2[0] ?? 0), 'changed' => @filemtime($path), 'top' => $top, 'docker' => td_containers() !== null] + $c);
 
 case 'icon':
   $tpl = (string)($_GET['tpl'] ?? '');
@@ -340,7 +341,7 @@ function missing_folders($tpls = null) {
 function template_card($tpl, $n, $archived, $ts = null) {
   $last = td_db()->querySingle('SELECT max(day) FROM days WHERE lower(tpl) = lower(' . td_q($n['name'] ?: $tpl) . ')');
   $folder = null;
-  foreach ($n['config'] as $c) if ($c['type'] === 'Path' && preg_match('#^/mnt/[^/]+/appdata/([^/]+)#', $c['value'], $m)) { $folder = $m[1]; break; }
+  foreach ($n['config'] as $c) if ($c['type'] === 'Path' && ($f = td_folder_of($c['value'])) !== null) { $folder = $f; break; }
   $ov = '';
   $v = td_last_version($tpl);
   if ($v && ($x = @simplexml_load_string($v['xml'], 'SimpleXMLElement', LIBXML_NONET))) $ov = trim(strip_tags(html_entity_decode((string)$x->Overview, ENT_QUOTES | ENT_HTML5)));
@@ -359,20 +360,20 @@ function cleanup_candidates() {
   if ($out !== null) return $out;
   $base = td_appdata();
   $dirs = array_values(array_filter(scandir($base) ?: [], fn($d) => $d[0] !== '.' && is_dir("$base/$d") && !is_link("$base/$d")));
-  $folderOf = fn($p) => preg_match('#^/mnt/[^/]+/appdata/([^/]+)#', (string)$p, $m) ? $m[1] : null;
   $used = ['template.deck' => true];
   // every container's mounted folders, in one docker call (one call per container took seconds)
   exec('docker ps -aq 2>/dev/null', $ids);
   if ($ids) {
-    exec('docker inspect --format "{{range .Mounts}}{{.Source}}\n{{end}}" ' . implode(' ', array_map('escapeshellarg', $ids)) . ' 2>/dev/null', $mounts);
-    foreach ($mounts as $m) if ($f = $folderOf($m)) $used[$f] = true;
+    exec('docker inspect --format "{{range .Mounts}}{{.Source}}\n{{end}}" ' . implode(' ', array_map('escapeshellarg', $ids)) . ' 2>/dev/null', $mounts, $rc);
+    if ($rc !== 0) return $out = [];
+    foreach ($mounts as $m) if (($f = td_folder_of($m)) !== null) $used[$f] = true;
   }
   $stale = [];
   foreach (installed_templates() as $t => $x)
-    foreach ($x['norm']['config'] as $c) if ($c['type'] === 'Path' && ($f = $folderOf($c['value']))) { if ($x['container']) $used[$f] = true; else $stale[$f] = $x['norm']['name'] ?: $t; }
+    foreach ($x['norm']['config'] as $c) if ($c['type'] === 'Path' && ($f = td_folder_of($c['value'])) !== null) { if ($x['container']) $used[$f] = true; else $stale[$f] = $x['norm']['name'] ?: $t; }
   foreach (td_rows('SELECT tpl, xml FROM versions') as $r) {
     $n = td_norm(gzuncompress($r['xml']));
-    foreach ($n['config'] ?? [] as $c) if ($c['type'] === 'Path' && ($f = $folderOf($c['value'])) && !isset($stale[$f])) $stale[$f] = $n['name'] ?: $r['tpl'];
+    foreach ($n['config'] ?? [] as $c) if ($c['type'] === 'Path' && ($f = td_folder_of($c['value'])) !== null && !isset($stale[$f])) $stale[$f] = $n['name'] ?: $r['tpl'];
   }
   // plugins (Appdata Cleanup Plus's settings hold your keep list, not real use: counted as "keep")
   $text = '';
@@ -393,7 +394,7 @@ function cleanup_candidates() {
   $out = [];
   foreach ($dirs as $d) {
     if (isset($used[$d]) || isset($mine[$d]) || is_dir("$base/$d/.git")) continue;
-    $re = '#appdata/' . preg_quote($d, '#') . '\b#';
+    $re = '#' . preg_quote(basename($base), '#') . '/' . preg_quote($d, '#') . '\b#';
     if (preg_match($re, $text) || preg_match($re, $keep)) continue;
     $out[$d] = isset($stale[$d]) ? ['kind' => 'stale', 'app' => $stale[$d]] : ['kind' => 'unknown', 'app' => null];
   }
@@ -562,6 +563,8 @@ function post_action($action) {
   }
   if ($action === 'keepfolder' || $action === 'delfolder') {
     $name = (string)($_POST['name'] ?? '');
+    // the page sends nodocker once its warning has said that Docker isn't running
+    if ($action === 'delfolder' && empty($_POST['nodocker']) && td_containers() === null) out(['error' => 'Docker stopped running after this window opened. Nothing was deleted; pick the folder again.'], 409);
     if (!isset(cleanup_candidates()[$name])) out(['error' => 'Template Deck no longer lists that folder, so it was left alone.'], 409);
     if ($action === 'keepfolder') { $k = td_meta('keepFolders', []); $k[$name] = time(); td_set_meta('keepFolders', $k); out(['ok' => true]); }
     $base = realpath(td_appdata());

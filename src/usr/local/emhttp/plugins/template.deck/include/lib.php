@@ -97,6 +97,17 @@ function td_appdata() {
   return $base;
 }
 
+// The appdata folder name a path belongs to ("/mnt/user/appdata/plex/config" -> "plex"), through any
+// pool, disk or user-share path of the appdata share this server really uses; null when outside it.
+function td_folder_of($path) {
+  static $re = null;
+  if ($re === null) {
+    $base = td_appdata();
+    $re = '#^' . (preg_match('#^/mnt/[^/]+/(.+)$#', $base, $m) ? '/mnt/[^/]+/' . preg_quote($m[1], '#') : preg_quote($base, '#')) . '/([^/]+)#';
+  }
+  return preg_match($re, (string)$path, $m) ? $m[1] : null;
+}
+
 function td_db() {
   static $db = null;
   if ($db) return $db;

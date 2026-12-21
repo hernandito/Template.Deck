@@ -133,7 +133,7 @@
     const bk = $('tdk-bk'), b = backup;
     if (!b || !b.installed) { bk.hidden = true; return; }
     bk.hidden = false;
-    const sq = b.squares.map((s) => `<i class="tdk-tb ${s.state === 'failed' ? 'tdk-f' : s.state === 'ok' ? '' : 'tdk-n'}" data-tip="${esc(dayLabel(s.day))} · ${s.state === 'ok' ? 'ok' + (s.size ? ' · ' + size(s.size) : '') : s.state === 'failed' ? 'failed' + (s.msg ? ' · ' + s.msg.slice(0, 90) : '') : 'no backup recorded'}"></i>`).join('');
+    const sq = b.squares.map((s) => `<i class="tdk-tb ${s.state === 'failed' ? 'tdk-f' : s.state === 'ok' ? '' : 'tdk-n'}" data-tip="${esc(dayLabel(s.day))} · ${s.state === 'ok' ? 'ok' + (s.size ? ' · ' + size(s.size) : '') : s.state === 'failed' ? 'failed' + (s.msg ? ' · ' + esc(s.msg.slice(0, 90)) : '') : 'no backup recorded'}"></i>`).join('');
     let line;
     if (!b.mounted) line = `<b class="tdk-bad">The backup drive isn't mounted</b> · ${esc(b.destination)}`;
     else if (b.failedRun) line = `<b class="tdk-bad">${b.failedRun === 1 ? 'Last night\'s backup failed' : `No good backup for ${b.failedRun} nights`}</b> · ${esc(plain(b.lastMsg) || 'see Details')}`;

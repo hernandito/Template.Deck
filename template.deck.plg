@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.19c">
+<!ENTITY version   "2026.12.23">
 <!ENTITY md5       "eb50cf771148ac21916a080e1ccc1238">
 <!ENTITY sha256    "3575a4f51278ee048386bb4e9160ae8b96a2405821d9e054be667ea6d509d630">
 <!ENTITY github    "hernandito/Template.Deck">
@@ -28,6 +28,8 @@
         support="&support;">
 
 <CHANGES>
+###2026.12.23
+- Fix: throwaway containers started without a name (by a script's docker run --rm, for example) were recorded as apps installed and removed, under the names Docker makes up for them (romantic_cannon, jolly_lamarr). They are now left out. A container with a template is always recorded, whatever its name.
 ###2026.12.19c
 - Fix: the watcher that catches template saves within seconds could stay stopped after an install or update (saves were then only picked up by the 5-minute check). The 5-minute check now restarts it if it isn't running.
 - The Plugins page shows the name Template Deck, with a short description.

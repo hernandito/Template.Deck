@@ -320,6 +320,10 @@ function td_inspect() {
   return $out;
 }
 
+// A name Docker made up for a container started without --name: adjective_surname, with a digit
+// added when that one is taken (romantic_cannon, jolly_lamarr2)
+function td_docker_made_name($n) { return (bool)preg_match('/^[a-z]+_[a-z]+\d?$/', $n); }
+
 // Images with an update waiting, from unRAID's own update check (the one its Docker page shows).
 // Keys are written the way unRAID writes them: repo with "library/" for official images, and a tag.
 define('TD_UPDATE_STATUS', '/var/lib/docker/unraid-update-status.json');

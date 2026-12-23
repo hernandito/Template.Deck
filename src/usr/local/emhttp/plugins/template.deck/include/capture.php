@@ -61,6 +61,11 @@ function td_scan() {
     // 2. containers: installed / removed, and today's state
     $ctr = td_containers();
     if ($ctr !== null) {
+      // throwaway containers started without a name (docker run --rm, build helpers) are not apps:
+      // they get one of Docker's made-up names and have no template, so they are left out
+      $tplL = array_change_key_case($present);
+      foreach (td_rows('SELECT DISTINCT tpl FROM versions') as $r) $tplL[strtolower($r['tpl'])] = true;   // or has had one
+      $ctr = array_filter($ctr, fn($n) => !td_docker_made_name($n) || isset($tplL[strtolower($n)]), ARRAY_FILTER_USE_KEY);
       $wasC = td_meta('containers', []);
       if (!$first) {
         foreach (array_diff(array_keys($ctr), array_keys($wasC)) as $n) td_add_event($now, $n, 'installed', []);

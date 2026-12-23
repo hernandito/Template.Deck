@@ -1,9 +1,12 @@
 Menu="Buttons:98"
 Link="tdk-docker-button"
+Cond="basename(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) == 'Docker'"
 ---
+<!-- This hides the button from appearing in the header menu.  The class is the filename of the .page file -->
+<style>.TemplateDeckButton { display:none !important; }</style>
 <?
 // Unraid adds every "Buttons" page to each page's head; Link= keeps it out of the header bar.
-// It reads one small settings file and, on any page but the Docker page, does nothing else.
+// Cond= limits it to the Docker page: unRAID checks that before loading any of this on other pages.
 // On the Docker page (unless turned off in Template Deck's Options) it adds a Template Deck button
 // right after Add Container, in unRAID's own button style, shown and hidden together with it.
 $tdkSet = @parse_ini_file('/boot/config/plugins/template.deck/settings.cfg') ?: [];

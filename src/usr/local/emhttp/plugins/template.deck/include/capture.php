@@ -15,7 +15,7 @@ if (!is_dir(TD_RUN)) @mkdir(TD_RUN, 0755, true);
 
 if (isset($opt['watch'])) td_watch();
 elseif (isset($opt['import'])) { td_locked(fn() => td_import()); }
-else { td_locked(fn() => td_scan()); td_ensure_watcher(); }
+else { td_locked(fn() => td_scan()); td_ensure_watcher(); td_keep_folder(td_data_dir(), 'Template Deck'); }
 exit(0);
 
 // The 5-minute check also makes sure the watcher runs, so one stopped for any reason

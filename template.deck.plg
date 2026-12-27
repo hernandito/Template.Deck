@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.23">
+<!ENTITY version   "2026.12.27">
 <!ENTITY md5       "0e67c462444861ed7649d8c0f483e241">
 <!ENTITY sha256    "3a0833e7bbea819b27bba0c214ad6037381df21bf12b182ec2beddb46a59a2c4">
 <!ENTITY github    "hernandito/Template.Deck">
@@ -28,6 +28,8 @@
         support="&support;">
 
 <CHANGES>
+###2026.12.27
+- Template Deck's history folder in appdata is now kept safe from appdata cleanup plugins. When Appdata Cleanup Plus or Appdata Cleanup NG is installed, now or later, Template Deck adds its folder to that plugin's keep list (within 5 minutes), so a cleanup never offers to delete your history. It only adds its own entry and never changes anything else there.
 ###2026.12.23
 - Fix: throwaway containers started without a name (by a script's docker run --rm, for example) were recorded as apps installed and removed, under the names Docker makes up for them (romantic_cannon, jolly_lamarr). They are now left out. A container with a template is always recorded, whatever its name.
 ###2026.12.19c

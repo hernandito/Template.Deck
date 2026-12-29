@@ -3,8 +3,8 @@
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
 <!ENTITY version   "2026.12.29">
-<!ENTITY md5       "829712978f65235a76717024066fa888">
-<!ENTITY sha256    "9c2ee6be5fa1fc43fe1eb53a40a6632c5a110d9f8e376a8195ee0d79308e2274">
+<!ENTITY md5       "6786512ca2b04b5068f06bfcfba7e0a2">
+<!ENTITY sha256    "f42a8be1836a2d327570ba174b278790f9e3ffdbfee396471726a3db741b3af0">
 <!ENTITY github    "hernandito/Template.Deck">
 <!ENTITY support   "https://forums.unraid.net/topic/201666-plugin-template-deck-every-change-to-your-docker-templates-kept/">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">

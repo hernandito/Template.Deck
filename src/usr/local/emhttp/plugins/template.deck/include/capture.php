@@ -14,8 +14,13 @@ $opt = getopt('', ['scan', 'watch', 'import']);
 if (!is_dir(TD_RUN)) @mkdir(TD_RUN, 0755, true);
 
 if (isset($opt['watch'])) td_watch();
+// The checks need appdata. At boot (when unRAID installs plugins, before the array starts) and
+// while the array is stopped, it isn't there: do nothing then, so nothing is ever written into
+// the bare /mnt/user or pool folders. The 5-minute check catches up once the array is started.
+elseif (!td_storage_ready()) { td_ensure_watcher(); }
 elseif (isset($opt['import'])) { td_locked(fn() => td_import()); }
 else { td_locked(fn() => td_scan()); td_ensure_watcher(); td_keep_folder(td_data_dir(), 'Template Deck'); }
+td_db_close();
 exit(0);
 
 // The 5-minute check also makes sure the watcher runs, so one stopped for any reason
@@ -414,7 +419,12 @@ function td_watch() {
       if (@stream_select($r, $w, $e, (int)$wait, (int)(fmod($wait, 1) * 1e6)) > 0) {
         while (($line = fgets($p)) !== false) if (preg_match('/^my-.+\.xml$/', trim($line))) $due = microtime(true) + 2;
       }
-      if ($due && microtime(true) >= $due) { $due = 0; td_locked(fn() => td_scan()); }
+      if ($due && microtime(true) >= $due) {
+        $due = 0;
+        // only while appdata is really there, and never holding the database open in between
+        if (td_storage_ready()) { try { td_locked(fn() => td_scan()); } catch (Throwable $e) { /* the next save or check retries */ } }
+        td_db_close();
+      }
     }
     pclose($p);
     sleep(5);

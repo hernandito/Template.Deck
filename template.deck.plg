@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "template.deck">
 <!ENTITY author    "hernandito">
-<!ENTITY version   "2026.12.27">
+<!ENTITY version   "2026.12.29">
 <!ENTITY md5       "829712978f65235a76717024066fa888">
 <!ENTITY sha256    "9c2ee6be5fa1fc43fe1eb53a40a6632c5a110d9f8e376a8195ee0d79308e2274">
 <!ENTITY github    "hernandito/Template.Deck">
@@ -28,6 +28,9 @@
         support="&support;">
 
 <CHANGES>
+###2026.12.29
+- Important fix: after a reboot, user shares and Docker could fail to start. At boot, unRAID installs plugins before the array starts, and Template Deck's first check then created its folder (appdata/template.deck) under /mnt/user, which at that moment is only a folder in memory. unRAID can't mount the user shares on a /mnt/user that isn't empty, so no shares and no Docker until the next reboot, and stopping the array could loop on "rmdir /mnt/user: Directory not empty". Template Deck now waits until the array is started and appdata is really there before it reads or writes anything, never creates folders above its own, and does the same while the array is stopped. Nothing was lost: the folder it made in memory was empty and is gone after a reboot. Thanks to JorgeB and Nodiaque for the report.
+- The watcher that catches template saves no longer keeps its database open between checks, so it never holds up unmounting appdata when the array stops.
 ###2026.12.27
 - Template Deck's history folder in appdata is now kept safe from appdata cleanup plugins. When Appdata Cleanup Plus or Appdata Cleanup NG is installed, now or later, Template Deck adds its folder to that plugin's keep list (within 5 minutes), so a cleanup never offers to delete your history. It only adds its own entry and never changes anything else there.
 ###2026.12.23

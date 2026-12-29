@@ -25,6 +25,10 @@ function out($d, $code = 200) {
   echo json_encode($d, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
   exit;
 }
+// Everything but the settings (on the flash drive) reads the history in appdata, which is only
+// there while the array runs: answer plainly instead of touching /mnt (see td_storage_ready).
+if (!in_array($_GET['a'] ?? ($_POST['action'] ?? ''), ['settings'], true) && !td_storage_ready())
+  out(['error' => 'Template Deck needs the array to be started: its history is kept in appdata.', 'notReady' => true], 503);
 // Each template's name and image, from its newest version.
 function latest_info() {
   static $info = null;

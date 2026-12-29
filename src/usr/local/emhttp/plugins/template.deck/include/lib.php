@@ -108,14 +108,41 @@ function td_folder_of($path) {
   return preg_match($re, (string)$path, $m) ? $m[1] : null;
 }
 
+// Is appdata really there? Only with the array started and the appdata folder on a mounted disk,
+// pool or user share. Before that (at boot, while plugins install, or with the array stopped)
+// /mnt/user and the pool folders are bare folders in RAM: anything created there would keep
+// unRAID from mounting its user shares on /mnt/user ("not empty"), so no shares and no Docker.
+function td_storage_ready() {
+  if (PHP_SAPI === 'cli' && getenv('TD_DATA')) return true;   // tests only
+  $var = @parse_ini_file('/var/local/emhttp/var.ini') ?: [];
+  if (($var['mdState'] ?? '') !== 'STARTED') return false;
+  $base = td_appdata();
+  return is_dir($base) && td_on_mount($base);
+}
+// Is $path on a mounted disk, pool or user share under /mnt (not on the RAM root filesystem)?
+function td_on_mount($path) {
+  $best = ''; $type = '';
+  foreach (@file('/proc/mounts', FILE_IGNORE_NEW_LINES) ?: [] as $l) {
+    $f = explode(' ', $l);
+    if (count($f) < 3) continue;
+    $mp = str_replace('\040', ' ', $f[1]);
+    if ($mp !== '/' && str_starts_with(rtrim($path, '/') . '/', rtrim($mp, '/') . '/') && strlen($mp) > strlen($best)) { $best = $mp; $type = $f[2]; }
+  }
+  return str_starts_with($best, '/mnt/') && !in_array($type, ['rootfs', 'tmpfs', 'ramfs'], true);
+}
+
+// The database. Never opened while appdata isn't really there (see td_storage_ready), and only
+// its own folder is ever created, inside an appdata folder that already exists.
+$TD_DB = null;
 function td_db() {
-  static $db = null;
-  if ($db) return $db;
+  global $TD_DB;
+  if ($TD_DB) return $TD_DB;
+  if (!td_storage_ready()) throw new RuntimeException('Template Deck is waiting for the array to start: its history is in appdata, which is only there while the array runs.');
   $dir = td_data_dir();
   // Templates hold passwords and API keys: only root may read this folder and the database in it
-  if (!is_dir($dir)) @mkdir($dir, 0700, true);
+  if (!is_dir($dir) && !@mkdir($dir, 0700)) throw new RuntimeException("Could not create $dir.");
   if ((@fileperms($dir) & 0777) !== 0700) @chmod($dir, 0700);
-  $db = new SQLite3("$dir/template.deck.db");
+  $db = $TD_DB = new SQLite3("$dir/template.deck.db");
   foreach (['', '-wal', '-shm'] as $x)
     if (is_file($f = "$dir/template.deck.db$x") && (@fileperms($f) & 0777) !== 0600) @chmod($f, 0600);
   $db->busyTimeout(15000);
@@ -139,6 +166,12 @@ function td_db() {
   if (!isset($cols['src'])) $db->exec('ALTER TABLE icons ADD COLUMN src TEXT');
   if (!isset($cols['mime'])) $db->exec('ALTER TABLE icons ADD COLUMN mime TEXT');
   return $db;
+}
+// Close the database, so a long-running process (the watcher) never holds a file open in appdata
+// between checks: that would keep unRAID from unmounting the pool or share when the array stops.
+function td_db_close() {
+  global $TD_DB;
+  if ($TD_DB) { @$TD_DB->close(); $TD_DB = null; }
 }
 
 function td_meta($k, $default = null) {
